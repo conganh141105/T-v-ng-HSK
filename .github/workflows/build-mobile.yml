@@ -1,0 +1,70 @@
+
+name: Build Android APK and iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Setup Android Project
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+      - name: Compile APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HSK-Sky-Striker-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+  build-ios:
+    name: Build iOS IPA
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Setup iOS Project
+        run: |
+          npm install
+          npx cap add ios
+          npx cap sync ios
+      - name: Build Unsigned IPA
+        run: |
+          mkdir -p build/Payload
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            PROJECT_FLAG="-workspace ios/App/App.xcworkspace"
+          else
+            PROJECT_FLAG="-project ios/App/App.xcodeproj"
+          fi
+          xcodebuild $PROJECT_FLAG \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath build/App.xcarchive \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+          cp -r build/App.xcarchive/Products/Applications/App.app build/Payload/
+          cd build && zip -r ../HSK-Sky-Striker.ipa Payload
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: HSK-Sky-Striker-iOS-IPA
+          path: HSK-Sky-Striker.ipa
