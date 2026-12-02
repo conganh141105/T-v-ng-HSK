@@ -1,0 +1,3075 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#060b19" />
+  <title>HSK Sky Striker • Bản 3.0 - Chiến Cơ Từ Vựng HSK 1–6</title>
+  <!-- Google Fonts: Noto Sans SC for Simplified Chinese, Be Vietnam Pro for Vietnamese UI, Orbitron for Arcade HUD -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@500;700;900&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'sans-serif'],
+            hanzi: ['"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+            arcade: ['"Orbitron"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #060b19;
+      color: #f8fafc;
+      font-family: 'Be Vietnam Pro', sans-serif;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Layer 1: Full-Viewport Responsive Space Arena Canvas */
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Layer 10: In-Game HUD Overlay */
+    #hudLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* Layer 100: Adaptive Start Lobby Screen (Desktop + Mobile + Short Iframe Safe) */
+    #startScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      pointer-events: auto;
+      background: radial-gradient(circle at 50% 18%, rgba(14, 28, 68, 0.78), rgba(6, 11, 25, 0.94));
+      padding: max(10px, env(safe-area-inset-top, 10px)) 12px max(14px, env(safe-area-inset-bottom, 14px)) 12px;
+    }
+
+    /* Layer 110: Modals (Notebook & Summary Screen) */
+    #notebookModal,
+    #gameOverScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      pointer-events: auto;
+      padding: max(10px, env(safe-area-inset-top, 10px)) 12px max(14px, env(safe-area-inset-bottom, 14px)) 12px;
+    }
+
+    /* Allow text selection inside search input */
+    input[type="text"] {
+      -webkit-user-select: text;
+      user-select: text;
+      touch-action: auto;
+    }
+
+    /* Adaptive Fluid Typography via clamp() */
+    .lobby-title {
+      font-size: clamp(1.35rem, 3.6vw, 2.35rem);
+      line-height: 1.12;
+    }
+
+    .lobby-subtitle {
+      font-size: clamp(0.75rem, 1.5vw, 0.9rem);
+      line-height: 1.38;
+    }
+
+    .section-heading {
+      font-size: clamp(0.7rem, 1.3vw, 0.85rem);
+    }
+
+    /* Sci-Fi Glassmorphism Panels */
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(13, 22, 52, 0.92), rgba(6, 11, 25, 0.96));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .glass-card {
+      background: rgba(15, 26, 60, 0.74);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(56, 189, 248, 0.72);
+      background: rgba(22, 38, 86, 0.9);
+      transform: translateY(-1px);
+    }
+
+    .glass-card.active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.26), rgba(14, 165, 233, 0.28));
+      border-color: #34d399;
+      box-shadow: 0 0 20px rgba(52, 211, 153, 0.35), inset 0 0 12px rgba(56, 189, 248, 0.18);
+    }
+
+    /* Primary Green Launch Button */
+    .btn-launch-green {
+      background: linear-gradient(135deg, #059669 0%, #10b981 52%, #0284c7 100%);
+      border: 1px solid rgba(167, 243, 208, 0.7);
+      box-shadow: 0 6px 24px rgba(16, 185, 129, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+      transition: all 0.16s ease;
+      cursor: pointer;
+    }
+
+    .btn-launch-green:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px) scale(1.01);
+      box-shadow: 0 10px 28px rgba(52, 211, 153, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-launch-green:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .hanzi-glow {
+      font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      text-shadow: 0 0 18px rgba(56, 189, 248, 0.65);
+    }
+
+    /* Layer 20: Mobile Touch Bar on Touch Devices, Screens <= 860px, or Compact Landscape */
+    #mobileControls {
+      position: relative;
+      z-index: 20;
+      display: flex;
+    }
+    @media (min-width: 861px) and (min-height: 501px) and (pointer: fine) {
+      #mobileControls {
+        display: none;
+      }
+    }
+
+    /* Custom Scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.45);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.75);
+    }
+
+    @keyframes pulseWave {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .sound-bar {
+      animation: pulseWave 0.7s ease-in-out infinite;
+    }
+    .sound-bar:nth-child(2) { animation-delay: 0.15s; }
+    .sound-bar:nth-child(3) { animation-delay: 0.3s; }
+    .sound-bar:nth-child(4) { animation-delay: 0.45s; }
+
+    /* MANDATORY: Keep .hidden at the very end of <style> so flex/grid never overrides it */
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== LAYER 1: INTERACTIVE GAME CANVAS ==================== -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Persistent Singleton Mandarin TTS Audio Elements (Unlocked & Pre-warmed for Instant, Uninterrupted Speech) -->
+  <audio id="ttsAudioPrimary" playsinline webkit-playsinline preload="auto" referrerpolicy="no-referrer"></audio>
+  <audio id="ttsAudioBackup" playsinline webkit-playsinline preload="auto" referrerpolicy="no-referrer"></audio>
+  <audio id="ttsPrefetchAudio" playsinline webkit-playsinline preload="auto" referrerpolicy="no-referrer" muted></audio>
+
+  <!-- ==================== LAYER 10: IN-GAME HUD OVERLAY ==================== -->
+  <div id="hudLayer" class="hidden flex flex-col justify-between p-2 sm:p-3.5">
+    <!-- Top HUD Container (#topHud measured dynamically for safe pod placement) -->
+    <div id="topHud" class="flex flex-col gap-1.5 sm:gap-2 w-full max-w-5xl mx-auto">
+      <!-- Row 1: Level, 5 Shields, Score, Combo & Quick Controls -->
+      <div class="flex items-center justify-between gap-1.5 sm:gap-2 glass-panel rounded-2xl px-2.5 py-1.5 sm:px-4 sm:py-2 pointer-events-auto">
+        <!-- Left: Level Badge & 5 Shields -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5">
+          <span id="hudLevelBadge" class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 font-arcade text-[11px] sm:text-sm font-bold text-sky-300 shrink-0">
+            HSK 1
+          </span>
+          <div id="hudHearts" class="flex items-center gap-0.5 text-xs sm:text-base" title="Khiên năng lượng (Tối đa 5 khiên)">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Center: Score, Combo & Wave Progress -->
+        <div class="flex items-center gap-2.5 sm:gap-5">
+          <div class="text-center">
+            <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Điểm</div>
+            <div id="hudScore" class="font-arcade text-xs sm:text-lg font-extrabold text-amber-300">0</div>
+          </div>
+          <div id="hudComboBox" class="hidden text-center px-1.5 py-0.5 rounded-lg bg-fuchsia-500/20 border border-fuchsia-400/40">
+            <div class="text-[9px] uppercase tracking-wider text-fuchsia-300 font-bold">Combo</div>
+            <div id="hudCombo" class="font-arcade text-[11px] sm:text-sm font-black text-fuchsia-200">x2</div>
+          </div>
+          <div class="hidden md:block text-center">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Tiến độ</div>
+            <div id="hudProgressText" class="font-arcade text-xs sm:text-sm font-bold text-emerald-300">0/15</div>
+          </div>
+        </div>
+
+        <!-- Right: Toggles (Auto Single-Fire, Pinyin, Voice, SFX, Exit) -->
+        <div class="flex items-center gap-1 sm:gap-1.5 justify-end">
+          <button id="btnToggleAutoFire" type="button" class="hidden sm:inline-flex px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition bg-slate-800/85 border-slate-600 text-slate-300 hover:border-sky-400 cursor-pointer" title="Tự động bắn đạn đơn chậm (0.65s/viên)">
+            Tự bắn: TẮT
+          </button>
+          <button id="btnTogglePinyin" type="button" class="px-2 py-1 sm:py-1.5 rounded-xl text-[10px] sm:text-xs font-bold border transition bg-sky-500/25 border-sky-400/60 text-sky-200 hover:bg-sky-500/40 cursor-pointer" title="Bật/Tắt gợi ý Pinyin">
+            Pinyin: BẬT
+          </button>
+          <button id="btnToggleVoice" type="button" class="p-1 sm:p-1.5 rounded-xl border border-slate-600/70 bg-slate-800/75 text-xs sm:text-sm text-emerald-300 hover:border-sky-400 transition cursor-pointer" title="Bật/Tắt giọng đọc tiếng Trung">
+            🗣️
+          </button>
+          <button id="btnToggleSfx" type="button" class="p-1 sm:p-1.5 rounded-xl border border-slate-600/70 bg-slate-800/75 text-xs sm:text-sm text-amber-300 hover:border-sky-400 transition cursor-pointer" title="Bật/Tắt hiệu ứng âm thanh">
+            🔊
+          </button>
+          <button id="btnExitToLobby" type="button" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-xl text-[10px] sm:text-xs font-bold border border-rose-500/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/30 transition cursor-pointer" title="Về màn hình chính">
+            Thoát
+          </button>
+        </div>
+      </div>
+
+      <!-- Wave Progress Bar -->
+      <div class="w-full h-1 sm:h-1.5 bg-slate-900/90 rounded-full overflow-hidden border border-slate-700/60">
+        <div id="hudProgressBar" class="h-full bg-gradient-to-r from-emerald-400 via-sky-400 to-blue-500 transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <!-- Row 2: Radar Mission Target Prompt Banner -->
+      <div class="glass-panel rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 mx-auto w-full max-w-2xl flex items-center justify-between gap-2.5 pointer-events-auto border-sky-400/45">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="targetModeTag" class="shrink-0 px-2 py-0.5 sm:py-1 rounded-lg bg-indigo-500/30 border border-indigo-400/40 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-indigo-200">
+            MỤC TIÊU
+          </span>
+          <div class="min-w-0">
+            <div id="targetMainDisplay" class="text-base sm:text-2xl font-extrabold text-white truncate">
+              <!-- Target Prompt -->
+            </div>
+            <div id="targetSubDisplay" class="text-[11px] sm:text-sm font-semibold text-sky-300 tracking-wide truncate">
+              <!-- Pinyin Hint -->
+            </div>
+            <!-- Synchronized Mandarin Speech Indicator -->
+            <div id="targetAudioStatus" class="hidden mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-[11px] sm:text-xs font-bold text-emerald-200">
+              <!-- Populated dynamically when pronouncing Hanzi -->
+            </div>
+          </div>
+        </div>
+
+        <button id="btnReplayAudio" type="button" class="shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/50 text-sky-200 text-xs sm:text-sm font-bold transition active:scale-95 cursor-pointer" title="Nghe lại phát âm (Phím R)">
+          <span>🔊</span>
+          <span>Nghe lại <span class="hidden sm:inline">(R)</span></span>
+        </button>
+      </div>
+
+      <!-- Instant Learning Feedback Toast (Green on Hit / Red with Full Meaning on Miss) -->
+      <div id="learningToast" class="hidden mx-auto max-w-xl w-full rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 text-center shadow-lg transition-all">
+        <div id="learningToastText" class="text-xs sm:text-sm font-semibold"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Controls Bar: Ergonomic Touch Controls on Mobile/Tablet + Desktop Keyboard Hint -->
+    <div class="flex flex-col items-center gap-1.5 w-full">
+      <!-- Touch / Narrow / Landscape Screen Control Bar (Measured dynamically so ship sits strictly above it) -->
+      <div id="mobileControls" class="pointer-events-auto w-full max-w-md mx-auto glass-panel rounded-2xl px-2.5 py-1.5 sm:py-2 items-center justify-between gap-2 border-sky-400/40">
+        <button id="btnMobileListen" type="button" class="flex-1 min-h-[42px] sm:min-h-[44px] px-2.5 py-1.5 rounded-xl bg-slate-800/90 active:bg-slate-700 border border-sky-400/45 text-sky-200 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer">
+          <span>🔊</span>
+          <span>Đọc lại</span>
+        </button>
+
+        <button id="btnMobileFire" type="button" class="flex-[1.7] min-h-[44px] sm:min-h-[46px] px-3 py-1.5 rounded-xl btn-launch-green text-white font-arcade font-extrabold text-xs sm:text-sm tracking-wider flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>🔥</span>
+          <span>BẮN ĐẠN ĐƠN</span>
+        </button>
+
+        <button id="btnMobileAutoFire" type="button" class="flex-1 min-h-[42px] sm:min-h-[44px] px-2.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-600 text-slate-300 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer">
+          <span>Tự bắn: TẮT</span>
+        </button>
+      </div>
+
+      <!-- Desktop Keyboard/Mouse Hint -->
+      <div class="text-center text-[11px] text-slate-300/85 hidden lg:block">
+        Di chuyển chuột hoặc phím <span class="text-sky-300 font-semibold">← / →</span> (<span class="text-sky-300 font-semibold">A / D</span>) để ngắm • Nhấn <span class="text-sky-300 font-semibold">Space / W / ↑</span> hoặc <span class="text-sky-300 font-semibold">Nhấp chuột</span> để bắn đạn đơn • Phím <span class="text-sky-300 font-semibold">R</span> đọc lại • Phím <span class="text-sky-300 font-semibold">T</span> tự bắn
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LAYER 100: ADAPTIVE START LOBBY SCREEN ==================== -->
+  <div id="startScreen" class="flex items-center justify-center custom-scroll">
+    <div class="glass-panel rounded-3xl w-full max-w-4xl p-3.5 sm:p-6 md:p-7 my-auto border-sky-400/40">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 pb-3 sm:pb-4 border-b border-slate-700/60">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] sm:text-xs font-bold tracking-wider uppercase mb-1">
+            <span>🚀 Chuẩn Quốc Tế HSK 3.0 • Bắn Đạn Đơn</span>
+          </div>
+          <h1 class="lobby-title font-arcade font-black tracking-tight bg-gradient-to-r from-emerald-300 via-white to-sky-300 bg-clip-text text-transparent">
+            HSK SKY STRIKER • BẢN 3.0
+          </h1>
+          <p class="lobby-subtitle text-slate-300 mt-0.5">
+            Chiến Cơ Từ Vựng HSK 1–6 Chuẩn HSK 3.0 — Ngắm chuẩn, bắn đạn đơn và nghe phát âm liên tục không ngắt quãng để chinh phục 360 từ vựng HSK 3.0!
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0">
+          <button id="btnTestVoice" type="button" class="flex items-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 font-bold text-xs sm:text-sm transition shadow-md cursor-pointer" title="Mở khóa & kiểm tra giọng đọc tiếng Trung trên thiết bị">
+            <span>🔊</span>
+            <span>Thử giọng đọc</span>
+          </button>
+
+          <button id="btnOpenNotebook" type="button" class="flex items-center gap-1.5 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 font-bold text-xs sm:text-sm transition shadow-md cursor-pointer">
+            <span>📖</span>
+            <span>Sổ tay HSK 3.0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 1: Select HSK 3.0 Level (1 to 6) -->
+      <div class="mt-3 sm:mt-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="section-heading font-bold uppercase tracking-wider text-sky-300">
+            1. Chọn Cấp Độ HSK 3.0 (Bậc 1 – 6)
+          </h2>
+          <span id="selectedLevelInfo" class="text-[11px] sm:text-xs text-slate-400">HSK 1 (Bậc 1 • 500 từ) • 60 từ vựng</span>
+        </div>
+
+        <div id="levelGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Step 2: Select Training Mode -->
+      <div class="mt-3.5 sm:mt-5">
+        <h2 class="section-heading font-bold uppercase tracking-wider text-sky-300 mb-2">
+          2. Chọn Chế Độ Chiến Đấu & Luyện Tập
+        </h2>
+
+        <div id="modeGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
+          <button type="button" data-mode="meaning_to_hanzi" class="mode-card glass-card active rounded-2xl p-2.5 sm:p-3 text-left">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-base sm:text-lg">🎯</span>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Phổ biến • Tự đọc Hán tự</span>
+            </div>
+            <div class="font-bold text-xs sm:text-sm text-white">Nhìn Nghĩa → Bắn Hán Tự</div>
+            <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 leading-snug">
+              Radar hiển thị nghĩa tiếng Việt; bắn trúng bia Hán tự sẽ tự động phát âm trọn vẹn tiếng Trung chuẩn.
+            </p>
+          </button>
+
+          <button type="button" data-mode="hanzi_to_meaning" class="mode-card glass-card rounded-2xl p-2.5 sm:p-3 text-left">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-base sm:text-lg">🔤</span>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">Đọc hiểu</span>
+            </div>
+            <div class="font-bold text-xs sm:text-sm text-white">Nhìn Hán Tự → Bắn Nghĩa</div>
+            <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 leading-snug">
+              Nhận diện chữ Hán & phát âm trên radar; bắn hạ bia mang nghĩa tiếng Việt đúng sẽ đọc lại từ.
+            </p>
+          </button>
+
+          <button type="button" data-mode="listening_to_hanzi" class="mode-card glass-card rounded-2xl p-2.5 sm:p-3 text-left">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-base sm:text-lg">🎧</span>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-300">Phản xạ nghe</span>
+            </div>
+            <div class="font-bold text-xs sm:text-sm text-white">Luyện Nghe → Bắn Hán Tự</div>
+            <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 leading-snug">
+              Nghe phát âm tiếng Trung chuẩn và bắn trúng chữ Hán tương ứng trên bầu trời.
+            </p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Options & Primary Green Launch Button (#startBtn) -->
+      <div class="mt-4 sm:mt-5 pt-3.5 sm:pt-4 border-t border-slate-700/60 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-center sm:justify-start">
+          <div class="inline-flex items-center gap-1 text-[11px] sm:text-xs text-slate-200 bg-slate-900/80 px-2.5 py-1 rounded-xl border border-slate-700/70">
+            <span class="text-slate-400 font-semibold">Số câu:</span>
+            <select id="lobbyQuestionCount" class="bg-transparent text-emerald-300 font-arcade font-bold focus:outline-none cursor-pointer">
+              <option value="12" class="bg-slate-900 text-white">12 câu</option>
+              <option value="15" selected class="bg-slate-900 text-white">15 câu</option>
+              <option value="25" class="bg-slate-900 text-white">25 câu</option>
+              <option value="40" class="bg-slate-900 text-white">40 câu</option>
+            </select>
+          </div>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px] sm:text-xs text-slate-200 bg-slate-900/80 px-2.5 py-1.5 rounded-xl border border-slate-700/70">
+            <input id="lobbyPinyinCheck" type="checkbox" checked class="accent-emerald-400 w-3.5 h-3.5 rounded">
+            <span>Hiện Pinyin</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px] sm:text-xs text-slate-200 bg-slate-900/80 px-2.5 py-1.5 rounded-xl border border-slate-700/70">
+            <input id="lobbyVoiceCheck" type="checkbox" checked class="accent-emerald-400 w-3.5 h-3.5 rounded">
+            <span>Giọng đọc TQ</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px] sm:text-xs text-slate-200 bg-slate-900/80 px-2.5 py-1.5 rounded-xl border border-slate-700/70">
+            <input id="lobbyAutoFireCheck" type="checkbox" class="accent-amber-400 w-3.5 h-3.5 rounded">
+            <span>Tự bắn chậm</span>
+          </label>
+        </div>
+
+        <button id="startBtn" type="button" class="btn-launch-green w-full sm:w-auto px-6 py-3 sm:px-7 sm:py-3.5 rounded-2xl font-arcade font-extrabold text-xs sm:text-base tracking-wider text-white flex items-center justify-center gap-2">
+          <span>🚀</span>
+          <span>XUẤT KÍCH CHIẾN ĐẤU</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LAYER 110: HSK NOTEBOOK MODAL ("SỔ TAY HSK") ==================== -->
+  <div id="notebookModal" class="hidden bg-slate-950/88 backdrop-blur-md flex items-center justify-center">
+    <div class="glass-panel rounded-3xl w-full max-w-3xl max-h-[88dvh] flex flex-col p-4 sm:p-6 border-emerald-400/40 my-auto">
+      <div class="flex items-center justify-between gap-2.5 pb-3 border-b border-slate-700/60">
+        <div>
+          <h3 class="text-base sm:text-xl font-extrabold text-white flex items-center gap-2">
+            <span>📖</span>
+            <span id="notebookTitle">Sổ Tay Từ Vựng HSK 1 (Bản 3.0)</span>
+          </h3>
+          <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Bấm vào từng thẻ từ vựng để nghe phát âm tiếng Trung chuẩn (60 từ chuẩn HSK 3.0/cấp độ)</p>
+        </div>
+        <button id="btnCloseNotebook" type="button" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold border border-slate-600 transition cursor-pointer shrink-0">
+          ✕ Đóng
+        </button>
+      </div>
+
+      <!-- Level Tabs & Search Box -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 my-2.5 sm:my-3">
+        <div id="notebookLevelTabs" class="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <!-- Populated dynamically -->
+        </div>
+        <input id="notebookSearch" type="text" placeholder="Tìm Hán tự, Pinyin, nghĩa..." class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400">
+      </div>
+
+      <!-- Word Cards Grid -->
+      <div id="notebookGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 overflow-y-auto custom-scroll pr-1 flex-1">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LAYER 110: GAME OVER / SUMMARY SCREEN ==================== -->
+  <div id="gameOverScreen" class="hidden bg-slate-950/90 backdrop-blur-md flex items-center justify-center">
+    <div class="glass-panel rounded-3xl w-full max-w-2xl max-h-[90dvh] flex flex-col p-4 sm:p-6 border-sky-400/45 my-auto">
+      <!-- Summary Header -->
+      <div class="text-center pb-3 border-b border-slate-700/60">
+        <div id="summaryBadge" class="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider mb-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+          HOÀN THÀNH NHIỆM VỤ
+        </div>
+        <h2 id="summaryTitle" class="font-arcade text-xl sm:text-3xl font-black text-white">
+          CHIẾN THẮNG RỰC RỠ!
+        </h2>
+        <p id="summarySubtitle" class="text-xs sm:text-sm text-slate-300 mt-0.5">
+          Phi đội HSK của bạn đã làm chủ bầu trời từ vựng!
+        </p>
+      </div>
+
+      <!-- 4 Key Metrics -->
+      <div class="grid grid-cols-4 gap-1.5 sm:gap-3 my-3">
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-2 sm:p-3 text-center">
+          <div class="text-[10px] sm:text-xs text-slate-400 font-semibold">Điểm số</div>
+          <div id="statScore" class="font-arcade text-sm sm:text-xl font-extrabold text-amber-300 mt-0.5">0</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-2 sm:p-3 text-center">
+          <div class="text-[10px] sm:text-xs text-slate-400 font-semibold">Chính xác</div>
+          <div id="statAccuracy" class="font-arcade text-sm sm:text-xl font-extrabold text-emerald-300 mt-0.5">100%</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-2 sm:p-3 text-center">
+          <div class="text-[10px] sm:text-xs text-slate-400 font-semibold">Max Combo</div>
+          <div id="statMaxCombo" class="font-arcade text-sm sm:text-xl font-extrabold text-fuchsia-300 mt-0.5">x0</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-2 sm:p-3 text-center">
+          <div class="text-[10px] sm:text-xs text-slate-400 font-semibold">Từ bắn sai</div>
+          <div id="statMissedCount" class="font-arcade text-sm sm:text-xl font-extrabold text-rose-300 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <!-- Practiced Words Review List -->
+      <div class="flex-1 overflow-y-auto custom-scroll pr-1 mb-3 min-h-[120px]">
+        <div class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-300 mb-2 flex items-center justify-between">
+          <span>📋 Danh sách từ đã luyện trong trận</span>
+          <span class="text-[10px] sm:text-[11px] text-slate-400 font-normal">Bấm loa để nghe phát âm</span>
+        </div>
+        <div id="practicedWordsList" class="space-y-1.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-3 border-t border-slate-700/60">
+        <button id="btnReplayMission" type="button" class="px-3.5 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>🚀</span>
+          <span>Chơi lại</span>
+        </button>
+
+        <button id="btnReviewMistakes" type="button" class="px-3.5 py-2.5 rounded-2xl bg-rose-500/25 hover:bg-rose-500/35 border border-rose-400/50 text-rose-100 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>🔁</span>
+          <span>Ôn tập từ sai</span>
+        </button>
+
+        <button id="btnNextLevel" type="button" class="btn-launch-green px-3.5 py-2.5 rounded-2xl text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+          <span>⏭️</span>
+          <span>Cấp độ tiếp theo</span>
+        </button>
+      </div>
+
+      <button id="btnSummaryHome" type="button" class="mt-2.5 py-1 text-center text-xs sm:text-sm font-semibold text-slate-300 hover:text-sky-300 transition cursor-pointer">
+        🏠 Về màn hình chính
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       0. CANVAS ROUNDRECT POLYFILL FOR FULL CROSS-BROWSER COMPATIBILITY
+       ========================================================================== */
+    if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+        if (w < 2 * r) r = w / 2;
+        if (h < 2 * r) r = h / 2;
+        this.beginPath();
+        this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r);
+        this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r);
+        this.arcTo(x, y, x + w, y, r);
+        this.closePath();
+        return this;
+      };
+    }
+
+    /* ==========================================================================
+       1. HSK 3.0 VOCABULARY DATABASE (360 CURATED WORDS • 60 PER LEVEL HSK 1–6)
+       ========================================================================== */
+    const HSK_DATA = {
+      1: {
+        level: 1,
+        title: 'HSK 1',
+        badge: 'Bậc 1 • 500 từ',
+        color: '#34d399',
+        desc: 'Giao tiếp cơ bản, đời sống hằng ngày & công nghệ quen thuộc chuẩn HSK 3.0.',
+        words: [
+          { hanzi: '你好', pinyin: 'nǐ hǎo', vi: 'Xin chào' },
+          { hanzi: '谢谢', pinyin: 'xièxie', vi: 'Cảm ơn' },
+          { hanzi: '不客气', pinyin: 'bú kèqi', vi: 'Đừng khách sáo' },
+          { hanzi: '对不起', pinyin: 'duìbuqǐ', vi: 'Xin lỗi' },
+          { hanzi: '没关系', pinyin: 'méi guānxi', vi: 'Không sao đâu' },
+          { hanzi: '再见', pinyin: 'zàijiàn', vi: 'Tạm biệt' },
+          { hanzi: '手机', pinyin: 'shǒujī', vi: 'Điện thoại di động' },
+          { hanzi: '电脑', pinyin: 'diànnǎo', vi: 'Máy vi tính' },
+          { hanzi: '上网', pinyin: 'shàngwǎng', vi: 'Lên mạng / Truy cập Internet' },
+          { hanzi: '地铁', pinyin: 'dìtiě', vi: 'Tàu điện ngầm' },
+          { hanzi: '高铁', pinyin: 'gāotiě', vi: 'Tàu cao tốc' },
+          { hanzi: '护照', pinyin: 'hùzhào', vi: 'Hộ chiếu' },
+          { hanzi: '词典', pinyin: 'cídiǎn', vi: 'Từ điển' },
+          { hanzi: '预习', pinyin: 'yùxí', vi: 'Chuẩn bị bài trước' },
+          { hanzi: '复习', pinyin: 'fùxí', vi: 'Ôn tập' },
+          { hanzi: '图书馆', pinyin: 'túshūguǎn', vi: 'Thư viện' },
+          { hanzi: '办公室', pinyin: 'bàngōngshì', vi: 'Văn phòng' },
+          { hanzi: '机场', pinyin: 'jīchǎng', vi: 'Sân bay' },
+          { hanzi: '火车站', pinyin: 'huǒchēzhàn', vi: 'Ga tàu hỏa' },
+          { hanzi: '超市', pinyin: 'chāoshì', vi: 'Siêu thị' },
+          { hanzi: '银行', pinyin: 'yínháng', vi: 'Ngân hàng' },
+          { hanzi: '医院', pinyin: 'yīyuàn', vi: 'Bệnh viện' },
+          { hanzi: '药店', pinyin: 'yàodiàn', vi: 'Hiệu thuốc' },
+          { hanzi: '电影院', pinyin: 'diànyǐngyuàn', vi: 'Rạp chiếu phim' },
+          { hanzi: '公园', pinyin: 'gōngyuán', vi: 'Công viên' },
+          { hanzi: '点菜', pinyin: 'diǎncài', vi: 'Gọi món ăn' },
+          { hanzi: '买单', pinyin: 'mǎidān', vi: 'Thanh toán / Tính tiền' },
+          { hanzi: '请假', pinyin: 'qǐngjià', vi: 'Xin nghỉ phép' },
+          { hanzi: '迟到', pinyin: 'chídào', vi: 'Đến muộn' },
+          { hanzi: '考试', pinyin: 'kǎoshì', vi: 'Thi cử / Kiểm tra' },
+          { hanzi: '成绩', pinyin: 'chéngjì', vi: 'Thành tích / Điểm số' },
+          { hanzi: '作业', pinyin: 'zuòyè', vi: 'Bài tập về nhà' },
+          { hanzi: '问题', pinyin: 'wèntí', vi: 'Câu hỏi / Vấn đề' },
+          { hanzi: '回答', pinyin: 'huídá', vi: 'Trả lời' },
+          { hanzi: '帮助', pinyin: 'bāngzhù', vi: 'Giúp đỡ' },
+          { hanzi: '介绍', pinyin: 'jièshào', vi: 'Giới thiệu' },
+          { hanzi: '认识', pinyin: 'rènshi', vi: 'Quen biết / Nhận biết' },
+          { hanzi: '高兴', pinyin: 'gāoxìng', vi: 'Vui mừng' },
+          { hanzi: '漂亮', pinyin: 'piàoliang', vi: 'Xinh đẹp' },
+          { hanzi: '聪明', pinyin: 'cōngming', vi: 'Thông minh' },
+          { hanzi: '热情', pinyin: 'rèqíng', vi: 'Nhiệt tình' },
+          { hanzi: '努力', pinyin: 'nǔlì', vi: 'Nỗ lực / Chăm chỉ' },
+          { hanzi: '认真', pinyin: 'rènzhēn', vi: 'Nghiêm túc / Chăm chú' },
+          { hanzi: '健康', pinyin: 'jiànkāng', vi: 'Khỏe mạnh / Sức khỏe' },
+          { hanzi: '快乐', pinyin: 'kuàilè', vi: 'Vui vẻ / Hạnh phúc' },
+          { hanzi: '天气', pinyin: 'tiānqì', vi: 'Thời tiết' },
+          { hanzi: '下雨', pinyin: 'xiàyǔ', vi: 'Trời mưa' },
+          { hanzi: '下雪', pinyin: 'xiàxuě', vi: 'Tuyết rơi' },
+          { hanzi: '刮风', pinyin: 'guāfēng', vi: 'Gió thổi' },
+          { hanzi: '太阳', pinyin: 'tàiyáng', vi: 'Mặt trời' },
+          { hanzi: '月亮', pinyin: 'yuèliang', vi: 'Mặt trăng' },
+          { hanzi: '春天', pinyin: 'chūntiān', vi: 'Mùa xuân' },
+          { hanzi: '夏天', pinyin: 'xiàtiān', vi: 'Mùa hạ' },
+          { hanzi: '秋天', pinyin: 'qiūtiān', vi: 'Mùa thu' },
+          { hanzi: '冬天', pinyin: 'dōngtiān', vi: 'Mùa đông' },
+          { hanzi: '早上', pinyin: 'zǎoshang', vi: 'Buổi sáng' },
+          { hanzi: '中午', pinyin: 'zhōngwǔ', vi: 'Buổi trưa' },
+          { hanzi: '晚上', pinyin: 'wǎnshang', vi: 'Buổi tối' },
+          { hanzi: '时间', pinyin: 'shíjiān', vi: 'Thời gian' },
+          { hanzi: '分钟', pinyin: 'fēnzhōng', vi: 'Phút' }
+        ]
+      },
+      2: {
+        level: 2,
+        title: 'HSK 2',
+        badge: 'Bậc 2 • 1.272 từ',
+        color: '#38bdf8',
+        desc: 'Du lịch, giao thông đô thị, sức khỏe & bảo vệ môi trường chuẩn HSK 3.0.',
+        words: [
+          { hanzi: '航班', pinyin: 'hángbān', vi: 'Chuyến bay' },
+          { hanzi: '签证', pinyin: 'qiānzhèng', vi: 'Thị thực / Visa' },
+          { hanzi: '行李箱', pinyin: 'xínglixiāng', vi: 'Vali hành lý' },
+          { hanzi: '登机牌', pinyin: 'dēngjīpái', vi: 'Thẻ lên máy bay' },
+          { hanzi: '名胜古迹', pinyin: 'míngshèng gǔjì', vi: 'Danh lam thắng cảnh' },
+          { hanzi: '博物馆', pinyin: 'bówùguǎn', vi: 'Bảo tàng' },
+          { hanzi: '十字路口', pinyin: 'shízì lùkǒu', vi: 'Ngã tư đường' },
+          { hanzi: '红绿灯', pinyin: 'hónglǜdēng', vi: 'Đèn giao thông' },
+          { hanzi: '人行道', pinyin: 'rénxíngdào', vi: 'Vỉa hè / Lối đi bộ' },
+          { hanzi: '公交车', pinyin: 'gōngjiāochē', vi: 'Xe buýt công cộng' },
+          { hanzi: '出租车', pinyin: 'chūzūchē', vi: 'Xe taxi' },
+          { hanzi: '停车场', pinyin: 'tíngchēchǎng', vi: 'Bãi đỗ xe' },
+          { hanzi: '垃圾分类', pinyin: 'lājī fēnlèi', vi: 'Phân loại rác' },
+          { hanzi: '环境保护', pinyin: 'huánjìng bǎohù', vi: 'Bảo vệ môi trường' },
+          { hanzi: '节约', pinyin: 'jiéyuē', vi: 'Tiết kiệm' },
+          { hanzi: '污染', pinyin: 'wūrǎn', vi: 'Ô nhiễm' },
+          { hanzi: '营养', pinyin: 'yíngyǎng', vi: 'Dinh dưỡng' },
+          { hanzi: '锻炼', pinyin: 'duànliàn', vi: 'Rèn luyện / Tập thể dục' },
+          { hanzi: '感冒', pinyin: 'gǎnmào', vi: 'Cảm cúm' },
+          { hanzi: '发烧', pinyin: 'fāshāo', vi: 'Bị sốt' },
+          { hanzi: '打针', pinyin: 'dǎzhēn', vi: 'Tiêm thuốc' },
+          { hanzi: '吃药', pinyin: 'chīyào', vi: 'Uống thuốc' },
+          { hanzi: '检查', pinyin: 'jiǎnchá', vi: 'Kiểm tra / Khám bệnh' },
+          { hanzi: '休息', pinyin: 'xiūxi', vi: 'Nghỉ ngơi' },
+          { hanzi: '经验', pinyin: 'jīngyàn', vi: 'Kinh nghiệm' },
+          { hanzi: '机会', pinyin: 'jīhuì', vi: 'Cơ hội' },
+          { hanzi: '能力', pinyin: 'nénglì', vi: 'Năng lực / Khả năng' },
+          { hanzi: '水平', pinyin: 'shuǐpíng', vi: 'Trình độ' },
+          { hanzi: '态度', pinyin: 'tàidu', vi: 'Thái độ' },
+          { hanzi: '习惯', pinyin: 'xíguàn', vi: 'Thói quen' },
+          { hanzi: '性格', pinyin: 'xìnggé', vi: 'Tính cách' },
+          { hanzi: '幽默', pinyin: 'yōumò', vi: 'Hài hước' },
+          { hanzi: '礼貌', pinyin: 'lǐmào', vi: 'Lễ phép / Lịch sự' },
+          { hanzi: '尊重', pinyin: 'zūnzhòng', vi: 'Tôn trọng' },
+          { hanzi: '理解', pinyin: 'lǐjiě', vi: 'Thấu hiểu / Hiểu' },
+          { hanzi: '原谅', pinyin: 'yuánliàng', vi: 'Tha thứ' },
+          { hanzi: '感谢', pinyin: 'gǎnxiè', vi: 'Cảm tạ / Biết ơn' },
+          { hanzi: '祝贺', pinyin: 'zhùhè', vi: 'Chúc mừng' },
+          { hanzi: '欢迎', pinyin: 'huānyíng', vi: 'Hoan nghênh / Chào đón' },
+          { hanzi: '告别', pinyin: 'gàobié', vi: 'Từ biệt' },
+          { hanzi: '邀请', pinyin: 'yāoqǐng', vi: 'Mời' },
+          { hanzi: '参加', pinyin: 'cānjiā', vi: 'Tham gia' },
+          { hanzi: '举办', pinyin: 'jǔbàn', vi: 'Tổ chức' },
+          { hanzi: '安排', pinyin: 'ānpái', vi: 'Sắp xếp' },
+          { hanzi: '计划', pinyin: 'jìhuà', vi: 'Kế hoạch' },
+          { hanzi: '打算', pinyin: 'dǎsuàn', vi: 'Dự định' },
+          { hanzi: '决定', pinyin: 'juédìng', vi: 'Quyết định' },
+          { hanzi: '选择', pinyin: 'xuǎnzé', vi: 'Lựa chọn' },
+          { hanzi: '比较', pinyin: 'bǐjiào', vi: 'So sánh / Tương đối' },
+          { hanzi: '区别', pinyin: 'qūbié', vi: 'Khác biệt / Phân biệt' },
+          { hanzi: '相同', pinyin: 'xiāngtóng', vi: 'Giống nhau' },
+          { hanzi: '相反', pinyin: 'xiāngfǎn', vi: 'Ngược lại' },
+          { hanzi: '简单', pinyin: 'jiǎndān', vi: 'Đơn giản' },
+          { hanzi: '复杂', pinyin: 'fùzá', vi: 'Phức tạp' },
+          { hanzi: '容易', pinyin: 'róngyì', vi: 'Dễ dàng' },
+          { hanzi: '困难', pinyin: 'kùnnan', vi: 'Khó khăn' },
+          { hanzi: '安全', pinyin: 'ānquán', vi: 'An toàn' },
+          { hanzi: '危险', pinyin: 'wēixiǎn', vi: 'Nguy hiểm' },
+          { hanzi: '方便', pinyin: 'fāngbiàn', vi: 'Thuận tiện' },
+          { hanzi: '麻烦', pinyin: 'máfan', vi: 'Phiền phức' }
+        ]
+      },
+      3: {
+        level: 3,
+        title: 'HSK 3',
+        badge: 'Bậc 3 • 2.245 từ',
+        color: '#818cf8',
+        desc: 'Kỷ nguyên số, thương mại điện tử, văn hóa truyền thống & pháp luật HSK 3.0.',
+        words: [
+          { hanzi: '互联网', pinyin: 'hùliánwǎng', vi: 'Mạng Internet' },
+          { hanzi: '人工智能', pinyin: 'réngōng zhìnéng', vi: 'Trí tuệ nhân tạo (AI)' },
+          { hanzi: '智能手机', pinyin: 'zhìnéng shǒujī', vi: 'Điện thoại thông minh' },
+          { hanzi: '电子商务', pinyin: 'diànzǐ shāngwù', vi: 'Thương mại điện tử' },
+          { hanzi: '快递', pinyin: 'kuàidì', vi: 'Chuyển phát nhanh' },
+          { hanzi: '外卖', pinyin: 'wàimài', vi: 'Đồ ăn giao tận nơi' },
+          { hanzi: '二维码', pinyin: 'èrwéimǎ', vi: 'Mã QR' },
+          { hanzi: '移动支付', pinyin: 'yídòng zhīfù', vi: 'Thanh toán di động' },
+          { hanzi: '社交媒体', pinyin: 'shèjiāo méitǐ', vi: 'Mạng xã hội' },
+          { hanzi: '网络直播', pinyin: 'wǎngluò zhíbō', vi: 'Phát sóng trực tiếp (Livestream)' },
+          { hanzi: '隐私', pinyin: 'yǐnsī', vi: 'Quyền riêng tư' },
+          { hanzi: '密码', pinyin: 'mìmǎ', vi: 'Mật khẩu' },
+          { hanzi: '账号', pinyin: 'zhànghào', vi: 'Tài khoản' },
+          { hanzi: '下载', pinyin: 'xiàzài', vi: 'Tải xuống' },
+          { hanzi: '上传', pinyin: 'shàngchuán', vi: 'Tải lên' },
+          { hanzi: '搜索', pinyin: 'sōusuǒ', vi: 'Tìm kiếm / Tra cứu' },
+          { hanzi: '软件', pinyin: 'ruǎnjiàn', vi: 'Phần mềm' },
+          { hanzi: '硬件', pinyin: 'yìngjiàn', vi: 'Phần cứng' },
+          { hanzi: '数据', pinyin: 'shùjù', vi: 'Dữ liệu' },
+          { hanzi: '信息', pinyin: 'xìnxī', vi: 'Thông tin' },
+          { hanzi: '科技', pinyin: 'kējì', vi: 'Khoa học công nghệ' },
+          { hanzi: '创新', pinyin: 'chuàngxīn', vi: 'Đổi mới sáng tạo' },
+          { hanzi: '发展', pinyin: 'fāzhǎn', vi: 'Phát triển' },
+          { hanzi: '进步', pinyin: 'jìnbù', vi: 'Tiến bộ' },
+          { hanzi: '传统文化', pinyin: 'chuántǒng wénhuà', vi: 'Văn hóa truyền thống' },
+          { hanzi: '书法', pinyin: 'shūfǎ', vi: 'Thư pháp' },
+          { hanzi: '京剧', pinyin: 'Jīngjù', vi: 'Kinh kịch' },
+          { hanzi: '园林', pinyin: 'yuánlín', vi: 'Vườn cảnh cổ điển' },
+          { hanzi: '茶道', pinyin: 'chádào', vi: 'Trà đạo' },
+          { hanzi: '武术', pinyin: 'wǔshù', vi: 'Võ thuật' },
+          { hanzi: '节日', pinyin: 'jiérì', vi: 'Ngày lễ / Lễ hội' },
+          { hanzi: '风俗', pinyin: 'fēngsú', vi: 'Phong tục' },
+          { hanzi: '历史', pinyin: 'lìshǐ', vi: 'Lịch sử' },
+          { hanzi: '地理', pinyin: 'dìlǐ', vi: 'Địa lý' },
+          { hanzi: '文学', pinyin: 'wénxué', vi: 'Văn học' },
+          { hanzi: '艺术', pinyin: 'yìshù', vi: 'Nghệ thuật' },
+          { hanzi: '音乐', pinyin: 'yīnyuè', vi: 'Âm nhạc' },
+          { hanzi: '舞蹈', pinyin: 'wǔdǎo', vi: 'Vũ đạo / Múa' },
+          { hanzi: '绘画', pinyin: 'huìhuà', vi: 'Hội họa' },
+          { hanzi: '摄影', pinyin: 'shèyǐng', vi: 'Nhiếp ảnh' },
+          { hanzi: '新闻', pinyin: 'xīnwén', vi: 'Tin tức / Thời sự' },
+          { hanzi: '报道', pinyin: 'bàodào', vi: 'Đưa tin / Bản tin' },
+          { hanzi: '采访', pinyin: 'cǎifǎng', vi: 'Phỏng vấn' },
+          { hanzi: '广告', pinyin: 'guǎnggào', vi: 'Quảng cáo' },
+          { hanzi: '节目', pinyin: 'jiémù', vi: 'Chương trình / Tiết mục' },
+          { hanzi: '观众', pinyin: 'guānzhòng', vi: 'Khán giả' },
+          { hanzi: '演员', pinyin: 'yǎnyuán', vi: 'Diễn viên' },
+          { hanzi: '导演', pinyin: 'dǎoyǎn', vi: 'Đạo diễn' },
+          { hanzi: '作家', pinyin: 'zuòjiā', vi: 'Nhà văn' },
+          { hanzi: '记者', pinyin: 'jìzhě', vi: 'Nhà báo / Phóng viên' },
+          { hanzi: '律师', pinyin: 'lǜshī', vi: 'Luật sư' },
+          { hanzi: '警察', pinyin: 'jǐngchá', vi: 'Cảnh sát' },
+          { hanzi: '法官', pinyin: 'fǎguān', vi: 'Thẩm phán' },
+          { hanzi: '法律', pinyin: 'fǎlǜ', vi: 'Pháp luật' },
+          { hanzi: '规定', pinyin: 'guīdìng', vi: 'Quy định' },
+          { hanzi: '义务', pinyin: 'yìwù', vi: 'Nghĩa vụ' },
+          { hanzi: '权利', pinyin: 'quánlì', vi: 'Quyền lợi' },
+          { hanzi: '责任', pinyin: 'zérèn', vi: 'Trách nhiệm' },
+          { hanzi: '公平', pinyin: 'gōngpíng', vi: 'Công bằng' },
+          { hanzi: '正义', pinyin: 'zhèngyì', vi: 'Chính nghĩa / Công lý' }
+        ]
+      },
+      4: {
+        level: 4,
+        title: 'HSK 4',
+        badge: 'Bậc 4 • 3.245 từ',
+        color: '#c084fc',
+        desc: 'Kinh tế xanh, quản trị hiện đại, giao tiếp & tư duy phản biện chuẩn HSK 3.0.',
+        words: [
+          { hanzi: '可持续发展', pinyin: 'kě chíxù fāzhǎn', vi: 'Phát triển bền vững' },
+          { hanzi: '碳中和', pinyin: 'tàn zhōnghé', vi: 'Trung hòa carbon' },
+          { hanzi: '新能源', pinyin: 'xīn néngyuán', vi: 'Năng lượng mới' },
+          { hanzi: '全球化', pinyin: 'quánqiúhuà', vi: 'Toàn cầu hóa' },
+          { hanzi: '产业链', pinyin: 'chǎnyèliàn', vi: 'Chuỗi ngành nghề' },
+          { hanzi: '供应链', pinyin: 'gōngyìngliàn', vi: 'Chuỗi cung ứng' },
+          { hanzi: '性价比', pinyin: 'xìngjiàbǐ', vi: 'Hiệu năng trên giá thành' },
+          { hanzi: '终身学习', pinyin: 'zhōngshēn xuéxí', vi: 'Học tập suốt đời' },
+          { hanzi: '情绪管理', pinyin: 'qíngxù guǎnlǐ', vi: 'Quản lý cảm xúc' },
+          { hanzi: '批判性思维', pinyin: 'pīpànxìng sīwéi', vi: 'Tư duy phản biện' },
+          { hanzi: '逻辑', pinyin: 'luóji', vi: 'Logic / Lập luận' },
+          { hanzi: '分析', pinyin: 'fēnxī', vi: 'Phân tích' },
+          { hanzi: '判断', pinyin: 'pànduàn', vi: 'Phán đoán / Đánh giá' },
+          { hanzi: '推理', pinyin: 'tuīlǐ', vi: 'Suy luận' },
+          { hanzi: '归纳', pinyin: 'guīnà', vi: 'Quy nạp / Tổng hợp' },
+          { hanzi: '总结', pinyin: 'zǒngjié', vi: 'Tổng kết' },
+          { hanzi: '效率', pinyin: 'xiàolǜ', vi: 'Hiệu suất' },
+          { hanzi: '质量', pinyin: 'zhìliàng', vi: 'Chất lượng' },
+          { hanzi: '标准', pinyin: 'biāozhǔn', vi: 'Tiêu chuẩn' },
+          { hanzi: '规范', pinyin: 'guīfàn', vi: 'Quy phạm / Chuẩn mực' },
+          { hanzi: '制度', pinyin: 'zhìdù', vi: 'Chế độ / Hệ thống quy định' },
+          { hanzi: '管理', pinyin: 'guǎnlǐ', vi: 'Quản lý' },
+          { hanzi: '领导', pinyin: 'lǐngdǎo', vi: 'Lãnh đạo' },
+          { hanzi: '合作', pinyin: 'hézuò', vi: 'Hợp tác' },
+          { hanzi: '竞争', pinyin: 'jìngzhēng', vi: 'Cạnh tranh' },
+          { hanzi: '挑战', pinyin: 'tiǎozhàn', vi: 'Thách thức' },
+          { hanzi: '机遇', pinyin: 'jīyù', vi: 'Thời cơ / Cơ hội lớn' },
+          { hanzi: '风险', pinyin: 'fēngxiǎn', vi: 'Rủi ro' },
+          { hanzi: '危机', pinyin: 'wēijī', vi: 'Khủng hoảng' },
+          { hanzi: '应对', pinyin: 'yìngduì', vi: 'Ứng phó' },
+          { hanzi: '解决', pinyin: 'jiějué', vi: 'Giải quyết' },
+          { hanzi: '克服', pinyin: 'kèfú', vi: 'Khắc phục' },
+          { hanzi: '坚持', pinyin: 'jiānchí', vi: 'Kiên trì' },
+          { hanzi: '放弃', pinyin: 'fàngqì', vi: 'Từ bỏ' },
+          { hanzi: '犹豫', pinyin: 'yóuyù', vi: 'Do dự / Lưỡng lự' },
+          { hanzi: '果断', pinyin: 'guǒduàn', vi: 'Quả quyết / Dứt khoát' },
+          { hanzi: '谦虚', pinyin: 'qiānxū', vi: 'Khiêm tốn' },
+          { hanzi: '骄傲', pinyin: 'jiāo’ào', vi: 'Kiêu ngạo / Tự hào' },
+          { hanzi: '诚实', pinyin: 'chéngshí', vi: 'Trung thực' },
+          { hanzi: '信任', pinyin: 'xìnrèn', vi: 'Tin tưởng / Tín nhiệm' },
+          { hanzi: '怀疑', pinyin: 'huáiyí', vi: 'Nghi ngờ' },
+          { hanzi: '误会', pinyin: 'wùhuì', vi: 'Hiểu lầm' },
+          { hanzi: '沟通', pinyin: 'gōutōng', vi: 'Giao tiếp / Trao đổi' },
+          { hanzi: '交流', pinyin: 'jiāoliú', vi: 'Giao lưu' },
+          { hanzi: '协调', pinyin: 'xiétiáo', vi: 'Điều phối / Hài hòa' },
+          { hanzi: '谈判', pinyin: 'tánpàn', vi: 'Đàm phán' },
+          { hanzi: '妥协', pinyin: 'tuǒxié', vi: 'Thỏa hiệp' },
+          { hanzi: '共识', pinyin: 'gòngshí', vi: 'Nhận thức chung / Đồng thuận' },
+          { hanzi: '目标', pinyin: 'mùbiāo', vi: 'Mục tiêu' },
+          { hanzi: '理想', pinyin: 'lǐxiǎng', vi: 'Lý tưởng' },
+          { hanzi: '梦想', pinyin: 'mèngxiǎng', vi: 'Ước mơ' },
+          { hanzi: '追求', pinyin: 'zhuīqiú', vi: 'Theo đuổi' },
+          { hanzi: '实现', pinyin: 'shíxiàn', vi: 'Thực hiện / Hiện thực hóa' },
+          { hanzi: '成就', pinyin: 'chéngjiù', vi: 'Thành tựu' },
+          { hanzi: '贡献', pinyin: 'gòngxiàn', vi: 'Cống hiến' },
+          { hanzi: '价值', pinyin: 'jiàzhí', vi: 'Giá trị' },
+          { hanzi: '意义', pinyin: 'yìyì', vi: 'Ý nghĩa' },
+          { hanzi: '影响', pinyin: 'yǐngxiǎng', vi: 'Ảnh hưởng' },
+          { hanzi: '趋势', pinyin: 'qūshì', vi: 'Xu thế / Xu hướng' },
+          { hanzi: '现状', pinyin: 'xiànzhuàng', vi: 'Hiện trạng' }
+        ]
+      },
+      5: {
+        level: 5,
+        title: 'HSK 5',
+        badge: 'Bậc 5 • 4.316 từ',
+        color: '#f472b6',
+        desc: 'Công nghệ cao, sinh thái học, di sản văn hóa & thuật ngữ học thuật HSK 3.0.',
+        words: [
+          { hanzi: '数字化转型', pinyin: 'shùzìhuà zhuǎnxíng', vi: 'Chuyển đổi số' },
+          { hanzi: '云计算', pinyin: 'yún jìsuàn', vi: 'Điện toán đám mây' },
+          { hanzi: '大数据', pinyin: 'dà shùjù', vi: 'Dữ liệu lớn (Big Data)' },
+          { hanzi: '物联网', pinyin: 'wùliánwǎng', vi: 'Internet vạn vật (IoT)' },
+          { hanzi: '虚拟现实', pinyin: 'xūnǐ xiànshí', vi: 'Thực tế ảo (VR)' },
+          { hanzi: '区块链', pinyin: 'qūkuàiliàn', vi: 'Chuỗi khối (Blockchain)' },
+          { hanzi: '生物多样性', pinyin: 'shēngwù duōyàngxìng', vi: 'Đa dạng sinh học' },
+          { hanzi: '非物质文化遗产', pinyin: 'fēi wùzhì wénhuà yíchǎn', vi: 'Di sản văn hóa phi vật thể' },
+          { hanzi: '社会责任感', pinyin: 'shèhuì zérèngǎn', vi: 'Trách nhiệm xã hội' },
+          { hanzi: '价值观', pinyin: 'jiàzhíguān', vi: 'Giá trị quan' },
+          { hanzi: '世界观', pinyin: 'shìjièguān', vi: 'Thế giới quan' },
+          { hanzi: '人生观', pinyin: 'rénshēngguān', vi: 'Nhân sinh quan' },
+          { hanzi: '统筹', pinyin: 'tǒngchóu', vi: 'Trù tính tổng thể' },
+          { hanzi: '兼顾', pinyin: 'jiāngù', vi: 'Chiếu cố cả hai mặt' },
+          { hanzi: '协调发展', pinyin: 'xiétiáo fāzhǎn', vi: 'Phát triển hài hòa' },
+          { hanzi: '转型升级', pinyin: 'zhuǎnxíng shēngjí', vi: 'Chuyển đổi và nâng cấp' },
+          { hanzi: '核心竞争力', pinyin: 'héxīn jìngzhēnglì', vi: 'Năng lực cạnh tranh cốt lõi' },
+          { hanzi: '自主创新', pinyin: 'zìzhǔ chuàngxīn', vi: 'Tự chủ đổi mới sáng tạo' },
+          { hanzi: '知识产权', pinyin: 'zhīshi chǎnquán', vi: 'Quyền sở hữu trí tuệ' },
+          { hanzi: '专利', pinyin: 'zhuānlì', vi: 'Bằng sáng chế' },
+          { hanzi: '研发', pinyin: 'yánfā', vi: 'Nghiên cứu và phát triển (R&D)' },
+          { hanzi: '突破', pinyin: 'tūpò', vi: 'Đột phá' },
+          { hanzi: '瓶颈', pinyin: 'píngjǐng', vi: 'Nút thắt cổ chai / Điểm nghẽn' },
+          { hanzi: '探索', pinyin: 'tànsuǒ', vi: 'Tìm tòi / Khám phá' },
+          { hanzi: '实践', pinyin: 'shíjiàn', vi: 'Thực tiễn' },
+          { hanzi: '理论', pinyin: 'lǐlùn', vi: 'Lý luận' },
+          { hanzi: '体系', pinyin: 'tǐxì', vi: 'Hệ thống' },
+          { hanzi: '机制', pinyin: 'jīzhì', vi: 'Cơ chế' },
+          { hanzi: '结构', pinyin: 'jiégòu', vi: 'Kết cấu / Cấu trúc' },
+          { hanzi: '功能', pinyin: 'gōngnéng', vi: 'Chức năng' },
+          { hanzi: '属性', pinyin: 'shǔxìng', vi: 'Thuộc tính' },
+          { hanzi: '本质', pinyin: 'běnzhì', vi: 'Bản chất' },
+          { hanzi: '现象', pinyin: 'xiànxiàng', vi: 'Hiện tượng' },
+          { hanzi: '规律', pinyin: 'guīlǜ', vi: 'Quy luật' },
+          { hanzi: '必然', pinyin: 'bìrán', vi: 'Tất yếu / Chắc chắn' },
+          { hanzi: '偶然', pinyin: 'ǒurán', vi: 'Ngẫu nhiên' },
+          { hanzi: '客观', pinyin: 'kèguān', vi: 'Khách quan' },
+          { hanzi: '主观', pinyin: 'zhǔguān', vi: 'Chủ quan' },
+          { hanzi: '片面', pinyin: 'piànmiàn', vi: 'Phiến diện' },
+          { hanzi: '全面', pinyin: 'quánmiàn', vi: 'Toàn diện' },
+          { hanzi: '深刻', pinyin: 'shēnkè', vi: 'Sâu sắc' },
+          { hanzi: '浅显', pinyin: 'qiǎnxiǎn', vi: 'Nông cạn / Dễ hiểu' },
+          { hanzi: '抽象', pinyin: 'chōuxiàng', vi: 'Trừu tượng' },
+          { hanzi: '具体', pinyin: 'jùtǐ', vi: 'Cụ thể' },
+          { hanzi: '严谨', pinyin: 'yánjǐn', vi: 'Nghiêm ngặt / Chặt chẽ' },
+          { hanzi: '宽松', pinyin: 'kuānsōng', vi: 'Rộng rãi / Thông thoáng' },
+          { hanzi: '敏捷', pinyin: 'mǐnjié', vi: 'Nhanh nhẹn / Nhạy bén' },
+          { hanzi: '迟钝', pinyin: 'chídùn', vi: 'Chậm chạp / Chậm hiểu' },
+          { hanzi: '繁荣', pinyin: 'fánróng', vi: 'Phồn vinh / Thịnh vượng' },
+          { hanzi: '衰退', pinyin: 'shuāituì', vi: 'Suy thoái' },
+          { hanzi: '振兴', pinyin: 'zhènxīng', vi: 'Chấn hưng' },
+          { hanzi: '崛起', pinyin: 'juéqǐ', vi: 'Trỗi dậy' },
+          { hanzi: '融合', pinyin: 'rónghé', vi: 'Dung hợp / Hòa nhập' },
+          { hanzi: '分裂', pinyin: 'fēnliè', vi: 'Chia rẽ / Phân tách' },
+          { hanzi: '渗透', pinyin: 'shèntòu', vi: 'Thẩm thấu' },
+          { hanzi: '传播', pinyin: 'chuánbō', vi: 'Truyền bá / Lan tỏa' },
+          { hanzi: '弘扬', pinyin: 'hóngyáng', vi: 'Phát huy / Đề cao' },
+          { hanzi: '继承', pinyin: 'jìchéng', vi: 'Kế thừa' },
+          { hanzi: '借鉴', pinyin: 'jièjiàn', vi: 'Tham khảo / Học hỏi kinh nghiệm' },
+          { hanzi: '反思', pinyin: 'fǎnsī', vi: 'Suy ngẫm / Tự kiểm điểm' }
+        ]
+      },
+      6: {
+        level: 6,
+        title: 'HSK 6',
+        badge: 'Bậc 6 • 5.456 từ',
+        color: '#fbbf24',
+        desc: 'Thành ngữ tinh hoa, điển cố văn chương & diễn đạt cao cấp chuẩn HSK 3.0.',
+        words: [
+          { hanzi: '精益求精', pinyin: 'jīng yì qiú jīng', vi: 'Đã tốt lại càng muốn tốt hơn' },
+          { hanzi: '与时俱进', pinyin: 'yǔ shí jù jìn', vi: 'Tiến bước cùng thời đại' },
+          { hanzi: '实事求是', pinyin: 'shí shì qiú shì', vi: 'Thực tế cầu thị / Tôn trọng sự thật' },
+          { hanzi: '因地制宜', pinyin: 'yīn dì zhì yí', vi: 'Tùy theo điều kiện địa phương mà hành động' },
+          { hanzi: '未雨绸缪', pinyin: 'wèi yǔ chóu móu', vi: 'Lo xa / Phòng bị trước khi mưa' },
+          { hanzi: '防微杜渐', pinyin: 'fáng wēi dù jiàn', vi: 'Ngăn chặn sai lầm ngay từ mầm mống' },
+          { hanzi: '破釜沉舟', pinyin: 'pò fǔ chén zhōu', vi: 'Đập nồi dìm thuyền (Quyết tâm cao độ)' },
+          { hanzi: '卧薪尝胆', pinyin: 'wò xīn cháng dǎn', vi: 'Nằm gai nếm mật' },
+          { hanzi: '互利共赢', pinyin: 'hù lì gòng yíng', vi: 'Hai bên cùng có lợi' },
+          { hanzi: '迎刃而解', pinyin: 'yíng rèn ér jiě', vi: 'Vấn đề được giải quyết dễ dàng' },
+          { hanzi: '水落石出', pinyin: 'shuǐ luò shí chū', vi: 'Nước rút đá lộ (Sự thật phơi bày)' },
+          { hanzi: '锦上添花', pinyin: 'jǐn shàng tiān huā', vi: 'Thêu hoa trên gấm (Tốt lại thêm tốt)' },
+          { hanzi: '雪中送炭', pinyin: 'xuě zhōng sòng tàn', vi: 'Đưa than sưởi ấm ngày tuyết (Giúp đúng lúc)' },
+          { hanzi: '画蛇添足', pinyin: 'huà shé tiān zú', vi: 'Vẽ rắn thêm chân (Làm việc thừa thãi)' },
+          { hanzi: '杯水车薪', pinyin: 'bēi shuǐ chē xīn', vi: 'Một cốc nước chữa xe củi cháy (Muối bỏ bể)' },
+          { hanzi: '刻舟求剑', pinyin: 'kè zhōu qiú jiàn', vi: 'Khắc thuyền tìm kiếm (Cứng nhắc, bảo thủ)' },
+          { hanzi: '守株待兔', pinyin: 'shǒu zhū dài tù', vi: 'Ôm cây đợi thỏ' },
+          { hanzi: '拔苗助长', pinyin: 'bá miáo zhù zhǎng', vi: 'Kéo lúa non cho mau lớn (Nóng vội hỏng việc)' },
+          { hanzi: '掩耳盗铃', pinyin: 'yǎn ěr dào líng', vi: 'Bịt tai trộm chuông (Tự lừa dối mình)' },
+          { hanzi: '自相矛盾', pinyin: 'zì xiāng máo dùn', vi: 'Tự mâu thuẫn với chính mình' },
+          { hanzi: '亡羊补牢', pinyin: 'wáng yáng bǔ láo', vi: 'Mất bò mới lo làm chuồng (Sửa sai kịp thời)' },
+          { hanzi: '塞翁失马', pinyin: 'sài wēng shī mǎ', vi: 'Tái ông thất mã (Trong họa có phúc)' },
+          { hanzi: '愚公移山', pinyin: 'Yú Gōng yí shān', vi: 'Ngu Công dời núi (Kiên trì bền bỉ)' },
+          { hanzi: '精卫填海', pinyin: 'Jīngwèi tián hǎi', vi: 'Chim Tinh Vệ lấp biển (Ý chí sắt đá)' },
+          { hanzi: '夸父逐日', pinyin: 'Kuāfù zhú rì', vi: 'Khoa Phụ đuổi mặt trời (Khát vọng chinh phục)' },
+          { hanzi: '水滴石穿', pinyin: 'shuǐ dī shí chuān', vi: 'Nước chảy đá mòn' },
+          { hanzi: '铁杵成针', pinyin: 'tiě chǔ chéng zhēn', vi: 'Có công mài sắt có ngày nên kim' },
+          { hanzi: '锲而不舍', pinyin: 'qiè ér bù shě', vi: 'Kiên trì không bỏ cuộc' },
+          { hanzi: '持之以恒', pinyin: 'chí zhī yǐ héng', vi: 'Kiên trì bền bỉ lâu dài' },
+          { hanzi: '半途而废', pinyin: 'bàn tú ér fèi', vi: 'Bỏ dở giữa chừng' },
+          { hanzi: '一举两得', pinyin: 'yī jǔ liǎng dé', vi: 'Một công đôi việc' },
+          { hanzi: '事半功倍', pinyin: 'shì bàn gōng bèi', vi: 'Làm ít hiệu quả nhiều' },
+          { hanzi: '事倍功半', pinyin: 'shì bèi gōng bàn', vi: 'Làm nhiều hiệu quả ít' },
+          { hanzi: '相得益彰', pinyin: 'xiāng dé yì zhāng', vi: 'Bổ trợ cho nhau cùng tỏa sáng' },
+          { hanzi: '取长补短', pinyin: 'qǔ cháng bǔ duǎn', vi: 'Lấy điểm mạnh bù điểm yếu' },
+          { hanzi: '集思广益', pinyin: 'jí sī guǎng yì', vi: 'Tập hợp trí tuệ của mọi người' },
+          { hanzi: '众志成城', pinyin: 'zhòng zhì chéng chéng', vi: 'Đồng lòng hiệp lực như thành trì' },
+          { hanzi: '同舟共济', pinyin: 'tóng zhōu gòng jì', vi: 'Cùng chung một thuyền vượt sóng gió' },
+          { hanzi: '风雨同舟', pinyin: 'fēng yǔ tóng zhōu', vi: 'Đồng cam cộng khổ vượt gian nan' },
+          { hanzi: '患难与共', pinyin: 'huàn nàn yǔ gòng', vi: 'Có phúc cùng hưởng, có họa cùng chịu' },
+          { hanzi: '海纳百川', pinyin: 'hǎi nà bǎi chuān', vi: 'Biển lớn đón trăm sông (Khoan dung rộng mở)' },
+          { hanzi: '厚德载物', pinyin: 'hòu dé zài wù', vi: 'Đức dày nâng đỡ vạn vật' },
+          { hanzi: '自强不息', pinyin: 'zì qiáng bù xī', vi: 'Tự cường không ngừng nghỉ' },
+          { hanzi: '脚踏实地', pinyin: 'jiǎo tà shí dì', vi: 'Chân đạp đất thực (Làm việc thiết thực)' },
+          { hanzi: '高瞻远瞩', pinyin: 'gāo zhān yuǎn zhǔ', vi: 'Nhìn xa trông rộng' },
+          { hanzi: '深思熟虑', pinyin: 'shēn sī shú lǜ', vi: 'Suy nghĩ chín chắn kỹ lưỡng' },
+          { hanzi: '当机立断', pinyin: 'dāng jī lì duàn', vi: 'Quyết đoán đúng thời cơ' },
+          { hanzi: '随机应变', pinyin: 'suí jī yìng biàn', vi: 'Tùy cơ ứng biến' },
+          { hanzi: '游刃有余', pinyin: 'yóu rèn yǒu yú', vi: 'Xử lý công việc thành thạo nhẹ nhàng' },
+          { hanzi: '胸有成竹', pinyin: 'xiōng yǒu chéng zhú', vi: 'Đã có tính toán sẵn trong lòng' },
+          { hanzi: '得心应手', pinyin: 'dé xīn yìng shǒu', vi: 'Thuận tay vừa ý / Thành thạo' },
+          { hanzi: '炉火纯青', pinyin: 'lú huǒ chún qīng', vi: 'Đạt đến trình độ điêu luyện hoàn hảo' },
+          { hanzi: '独具匠心', pinyin: 'dú jù jiàng xīn', vi: 'Có ý tưởng độc đáo khéo léo' },
+          { hanzi: '别出心裁', pinyin: 'bié chū xīn cái', vi: 'Sáng tạo mới mẻ khác biệt' },
+          { hanzi: '推陈出新', pinyin: 'tuī chén chū xīn', vi: 'Bỏ cũ đổi mới / Sáng tạo cái mới' },
+          { hanzi: '脱颖而出', pinyin: 'tuō yǐng ér chū', vi: 'Nổi bật hẳn lên giữa đám đông' },
+          { hanzi: '名列前茅', pinyin: 'míng liè qián máo', vi: 'Đứng đầu bảng / Thành tích xuất sắc' },
+          { hanzi: '循序渐进', pinyin: 'xún xù jiàn jìn', vi: 'Tiến từng bước theo trình tự' },
+          { hanzi: '潜移默化', pinyin: 'qián yí mò huà', vi: 'Thấm dần một cách tự nhiên' },
+          { hanzi: '耳濡目染', pinyin: 'ěr rú mù rǎn', vi: 'Mắt thấy tai nghe lâu dần thành quen' }
+        ]
+      }
+    };
+
+    /* ==========================================================================
+       2. SEAMLESS, ZERO-GAP 3-TIER MANDARIN VOICE ENGINE
+          - RAM Blob Cache: Pre-fetches MP3 bytes in background for 0ms playback
+          - Zero Unlock Race Condition: Never pauses active word playback
+          - Empty-Stream Guard: Escalates immediately if audio clip < 260ms
+          - Chrome/Android SpeechSynthesis Fix: 30ms post-cancel tick prevents silent drop
+          - Full-Word Completion Tracking: Wave transitions wait until speech finishes
+       ========================================================================== */
+    const SILENT_UNLOCK_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
+    class ChineseVoiceEngine {
+      constructor() {
+        this.voiceEnabled = true;
+        this.unlocked = false;
+        this.playToken = 0;
+        this.lastSpokenKey = '';
+        this.lastSpokenHanzi = '';
+        this.lastSpokenAt = 0;
+        this.watchdogTimer = null;
+        this.queueTimer = null;
+        this.nativeSpeakTimer = null;
+        this.bannerHideTimer = null;
+        this.cachedVoices = [];
+
+        // In-memory Blob cache so hit words play instantaneously (0ms, zero buffering pause)
+        this.blobCache = new Map();
+        this.inflightFetches = new Set();
+
+        // Active speech tracking (prevents cutting off words mid-pronunciation)
+        this.isSpeaking = false;
+        this.speakingUntil = 0;
+
+        this.primaryAudio = document.getElementById('ttsAudioPrimary');
+        this.backupAudio = document.getElementById('ttsAudioBackup');
+        this.prefetchAudio = document.getElementById('ttsPrefetchAudio');
+
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          const loadVoices = () => {
+            try {
+              this.cachedVoices = window.speechSynthesis.getVoices() || [];
+            } catch (e) {}
+          };
+          loadVoices();
+          try {
+            window.speechSynthesis.onvoiceschanged = loadVoices;
+          } catch (e) {}
+        }
+      }
+
+      unlockOnGesture() {
+        if (!this.unlocked) {
+          this.unlocked = true;
+          // Only unlock elements that are NOT currently playing a real word
+          [this.primaryAudio, this.backupAudio, this.prefetchAudio].forEach((el) => {
+            if (!el || this.isSpeaking) return;
+            try {
+              el.src = SILENT_UNLOCK_WAV;
+              const p = el.play();
+              if (p && typeof p.then === 'function') {
+                p.then(() => {
+                  // Only reset if still holding the silent WAV (never interrupt real speech!)
+                  if (!this.isSpeaking && el.src && el.src.startsWith('data:audio/wav')) {
+                    el.pause();
+                    el.currentTime = 0;
+                  }
+                }).catch(() => {});
+              }
+            } catch (e) {}
+          });
+
+          try {
+            if ('speechSynthesis' in window) {
+              window.speechSynthesis.getVoices();
+              if (!this.isSpeaking) {
+                const silentUtter = new SpeechSynthesisUtterance('');
+                silentUtter.volume = 0;
+                window.speechSynthesis.speak(silentUtter);
+              }
+            }
+          } catch (e) {}
+        }
+
+        try {
+          if ('speechSynthesis' in window && window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+        } catch (e) {}
+      }
+
+      // Pre-fetch MP3 into RAM Blob cache so playback starts in 0ms without network pauses
+      prefetchWord(hanzi) {
+        if (!hanzi) return;
+        if (this.blobCache.has(hanzi) || this.inflightFetches.has(hanzi)) return;
+
+        // Also warm the hidden <audio> tag as a secondary browser HTTP cache layer
+        if (this.prefetchAudio && !this.isSpeaking) {
+          try {
+            this.prefetchAudio.muted = true;
+            this.prefetchAudio.src = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(hanzi)}&type=2`;
+            this.prefetchAudio.load();
+          } catch (e) {}
+        }
+
+        if (typeof fetch !== 'function') return;
+        this.inflightFetches.add(hanzi);
+
+        const tryFetchBlob = async () => {
+          const urls = [
+            `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(hanzi)}&type=2`,
+            `https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=zh-CN&q=${encodeURIComponent(hanzi)}`
+          ];
+          for (const url of urls) {
+            try {
+              const res = await fetch(url, { mode: 'cors', referrerPolicy: 'no-referrer' });
+              if (!res.ok) continue;
+              const blob = await res.blob();
+              // Valid MP3 audio must be larger than 600 bytes (reject empty/error responses)
+              if (blob && blob.size > 600) {
+                const blobUrl = URL.createObjectURL(blob);
+                this.blobCache.set(hanzi, blobUrl);
+                break;
+              }
+            } catch (e) {}
+          }
+          this.inflightFetches.delete(hanzi);
+        };
+
+        tryFetchBlob();
+      }
+
+      prefetchWaveWords(wordList) {
+        if (!Array.isArray(wordList)) return;
+        wordList.forEach(w => {
+          if (w && w.hanzi) this.prefetchWord(w.hanzi);
+        });
+      }
+
+      isBusySpeaking() {
+        if (!this.voiceEnabled) return false;
+        return this.isSpeaking && Date.now() < this.speakingUntil;
+      }
+
+      markSpeechStarted(hanzi) {
+        const estimatedMs = Math.max(1150, Math.min(3600, (hanzi ? hanzi.length : 2) * 390 + 480));
+        this.isSpeaking = true;
+        this.speakingUntil = Date.now() + estimatedMs;
+      }
+
+      markSpeechCompleted(token) {
+        if (token !== undefined && token !== this.playToken) return;
+        this.isSpeaking = false;
+        this.speakingUntil = 0;
+      }
+
+      clearPendingQueue() {
+        if (this.queueTimer) {
+          clearTimeout(this.queueTimer);
+          this.queueTimer = null;
+        }
+        if (this.nativeSpeakTimer) {
+          clearTimeout(this.nativeSpeakTimer);
+          this.nativeSpeakTimer = null;
+        }
+      }
+
+      stopAll() {
+        this.clearPendingQueue();
+        if (this.watchdogTimer) {
+          clearTimeout(this.watchdogTimer);
+          this.watchdogTimer = null;
+        }
+        this.isSpeaking = false;
+        this.speakingUntil = 0;
+
+        try {
+          if (this.primaryAudio) {
+            this.primaryAudio.onplaying = null;
+            this.primaryAudio.onended = null;
+            this.primaryAudio.onerror = null;
+            this.primaryAudio.pause();
+          }
+        } catch (e) {}
+
+        try {
+          if (this.backupAudio) {
+            this.backupAudio.onplaying = null;
+            this.backupAudio.onended = null;
+            this.backupAudio.onerror = null;
+            this.backupAudio.pause();
+          }
+        } catch (e) {}
+
+        try {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (e) {}
+      }
+
+      showSpeakingBanner(hanzi, pinyin) {
+        const badge = document.getElementById('targetAudioStatus');
+        if (!badge) return;
+        const pinyinPart = pinyin ? ` • ${pinyin}` : '';
+        badge.innerHTML = `
+          <span class="inline-flex items-end gap-[2px] h-3">
+            <span class="sound-bar w-[2px] h-3 bg-emerald-300 rounded-full"></span>
+            <span class="sound-bar w-[2px] h-3 bg-emerald-300 rounded-full"></span>
+            <span class="sound-bar w-[2px] h-3 bg-emerald-300 rounded-full"></span>
+            <span class="sound-bar w-[2px] h-3 bg-emerald-300 rounded-full"></span>
+          </span>
+          <span>🔊 Đang đọc: <strong class="font-hanzi text-white">${hanzi}</strong>${pinyinPart}</span>
+        `;
+        badge.classList.remove('hidden');
+
+        if (this.bannerHideTimer) clearTimeout(this.bannerHideTimer);
+        this.bannerHideTimer = setTimeout(() => {
+          badge.classList.add('hidden');
+        }, 2100);
+      }
+
+      // Seamlessly chain after current word finishes (used on wave spawn so hit word is never cut off)
+      speakAfterCurrentIfBusy(hanzi, pinyin = '', options = {}) {
+        if (!this.voiceEnabled || !hanzi) return;
+        this.clearPendingQueue();
+
+        if (this.isBusySpeaking()) {
+          const waitMs = Math.min(2400, Math.max(100, this.speakingUntil - Date.now() + 60));
+          this.queueTimer = setTimeout(() => {
+            this.queueTimer = null;
+            this.speakOnce(hanzi, pinyin, { ...options, force: true });
+          }, waitMs);
+        } else {
+          this.speakOnce(hanzi, pinyin, options);
+        }
+      }
+
+      // Immediate, uninterrupted single-stream pronunciation
+      speakOnce(hanzi, pinyin = '', options = {}) {
+        if (!this.voiceEnabled || !hanzi) return;
+        const { dedupeKey = '', force = false } = options;
+        const now = Date.now();
+
+        if (!force) {
+          if (dedupeKey && dedupeKey === this.lastSpokenKey) return;
+          if (hanzi === this.lastSpokenHanzi && now - this.lastSpokenAt < 800) return;
+        }
+
+        if (dedupeKey) this.lastSpokenKey = dedupeKey;
+        this.lastSpokenHanzi = hanzi;
+        this.lastSpokenAt = now;
+
+        const token = ++this.playToken;
+        this.stopAll();
+        this.markSpeechStarted(hanzi);
+        this.showSpeakingBanner(hanzi, pinyin);
+
+        // If RAM Blob cache already has this word, play instantaneously with 0ms latency!
+        if (this.blobCache.has(hanzi)) {
+          this.playCachedBlobAudio(hanzi, this.blobCache.get(hanzi), token);
+        } else {
+          this.playTier1CloudAudio(hanzi, token);
+        }
+      }
+
+      playCachedBlobAudio(hanzi, blobUrl, token) {
+        if (token !== this.playToken) return;
+        const audio = this.primaryAudio;
+        if (!audio) {
+          this.playTier1CloudAudio(hanzi, token);
+          return;
+        }
+
+        let settled = false;
+        let playStartedAt = 0;
+
+        const fallback = () => {
+          if (settled || token !== this.playToken) return;
+          settled = true;
+          this.blobCache.delete(hanzi);
+          audio.onplaying = null;
+          audio.onended = null;
+          audio.onerror = null;
+          this.playTier1CloudAudio(hanzi, token);
+        };
+
+        audio.onplaying = () => {
+          if (token !== this.playToken) return;
+          playStartedAt = performance.now();
+          const durMs = Number.isFinite(audio.duration) && audio.duration > 0
+            ? Math.ceil(audio.duration * 1000) + 100
+            : Math.max(1150, hanzi.length * 390 + 480);
+          this.speakingUntil = Date.now() + Math.min(3800, durMs);
+        };
+
+        audio.onended = () => {
+          if (token !== this.playToken) return;
+          const elapsed = playStartedAt > 0 ? performance.now() - playStartedAt : 999;
+          if (elapsed < 220) {
+            fallback();
+            return;
+          }
+          settled = true;
+          this.markSpeechCompleted(token);
+        };
+
+        audio.onerror = fallback;
+
+        try {
+          audio.src = blobUrl;
+          audio.currentTime = 0;
+          audio.volume = 1.0;
+          const p = audio.play();
+          if (p && typeof p.catch === 'function') p.catch(fallback);
+        } catch (e) {
+          fallback();
+        }
+      }
+
+      playTier1CloudAudio(hanzi, token) {
+        if (token !== this.playToken) return;
+        const audio = this.primaryAudio;
+        if (!audio) {
+          this.playTier2CloudAudio(hanzi, token);
+          return;
+        }
+
+        let settled = false;
+        let startedPlaying = false;
+        let playStartedAt = 0;
+
+        const escalate = () => {
+          if (settled || token !== this.playToken) return;
+          settled = true;
+          if (this.watchdogTimer) clearTimeout(this.watchdogTimer);
+          audio.onplaying = null;
+          audio.onended = null;
+          audio.onerror = null;
+          this.playTier2CloudAudio(hanzi, token);
+        };
+
+        // 1350ms network timeout prevents cutting off valid slightly-slower responses while still failing over quickly
+        this.watchdogTimer = setTimeout(() => {
+          if (!settled && !startedPlaying && token === this.playToken) {
+            escalate();
+          }
+        }, 1350);
+
+        audio.onplaying = () => {
+          if (token !== this.playToken) return;
+          startedPlaying = true;
+          playStartedAt = performance.now();
+          if (this.watchdogTimer) clearTimeout(this.watchdogTimer);
+          const durMs = Number.isFinite(audio.duration) && audio.duration > 0
+            ? Math.ceil(audio.duration * 1000) + 100
+            : Math.max(1150, hanzi.length * 390 + 480);
+          this.speakingUntil = Date.now() + Math.min(3800, durMs);
+        };
+
+        audio.onended = () => {
+          if (token !== this.playToken) return;
+          // Guard against empty/0-byte audio clips (<240ms) so long phrases always escalate to TTS
+          const elapsed = playStartedAt > 0 ? performance.now() - playStartedAt : 0;
+          if (elapsed < 240) {
+            escalate();
+            return;
+          }
+          settled = true;
+          if (this.watchdogTimer) clearTimeout(this.watchdogTimer);
+          this.markSpeechCompleted(token);
+        };
+
+        audio.onerror = escalate;
+
+        try {
+          audio.src = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(hanzi)}&type=2`;
+          audio.volume = 1.0;
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(escalate);
+          }
+        } catch (e) {
+          escalate();
+        }
+      }
+
+      playTier2CloudAudio(hanzi, token) {
+        if (token !== this.playToken) return;
+        const audio = this.backupAudio;
+        if (!audio) {
+          this.playTier3NativeSpeech(hanzi, token);
+          return;
+        }
+
+        let settled = false;
+        let startedPlaying = false;
+        let playStartedAt = 0;
+
+        const escalate = () => {
+          if (settled || token !== this.playToken) return;
+          settled = true;
+          if (this.watchdogTimer) clearTimeout(this.watchdogTimer);
+          audio.onplaying = null;
+          audio.onended = null;
+          audio.onerror = null;
+          this.playTier3NativeSpeech(hanzi, token);
+        };
+
+        this.watchdogTimer = setTimeout(() => {
+          if (!settled && !startedPlaying && token === this.playToken) {
+            escalate();
+          }
+        }, 1250);
+
+        audio.onplaying = () => {
+          if (token !== this.playToken) return;
+          startedPlaying = true;
+          playStartedAt = performance.now();
+          if (this.watchdogTimer) clearTimeout(this.watchdogTimer);
+          const durMs = Number.isFinite(audio.duration) && audio.duration > 0
+            ? Math.ceil(audio.duration * 1000) + 100
+            : Math.max(1150, hanzi.length * 390 + 480);
+          this.speakingUntil = Date.now() + Math.min(3800, durMs);
+        };
+
+        audio.onended = () => {
+          if (token !== this.playToken) return;
+          const elapsed = playStartedAt > 0 ? performance.now() - playStartedAt : 0;
+          if (elapsed < 240) {
+            escalate();
+            return;
+          }
+          settled = true;
+          if (this.watchdogTimer) clearTimeout(this.watchdogTimer);
+          this.markSpeechCompleted(token);
+        };
+
+        audio.onerror = escalate;
+
+        try {
+          audio.src = `https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=zh-CN&q=${encodeURIComponent(hanzi)}`;
+          audio.volume = 1.0;
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(escalate);
+          }
+        } catch (e) {
+          escalate();
+        }
+      }
+
+      playTier3NativeSpeech(hanzi, token) {
+        if (token !== this.playToken) return;
+        try {
+          // Android WebView Native TTS bridge if packaged as APK
+          if (window.AndroidTTS && typeof window.AndroidTTS.speak === 'function') {
+            window.AndroidTTS.speak(hanzi);
+            setTimeout(() => {
+              if (token === this.playToken) this.markSpeechCompleted(token);
+            }, Math.max(1200, hanzi.length * 390 + 450));
+            return;
+          }
+
+          if (!('speechSynthesis' in window)) {
+            this.markSpeechCompleted(token);
+            return;
+          }
+
+          try {
+            window.speechSynthesis.cancel();
+          } catch (e) {}
+
+          // 30ms micro-delay after cancel() fixes Chromium/Android bug where cancel() drops the next speak()
+          this.nativeSpeakTimer = setTimeout(() => {
+            this.nativeSpeakTimer = null;
+            if (token !== this.playToken) return;
+
+            try {
+              if (window.speechSynthesis.paused) {
+                window.speechSynthesis.resume();
+              }
+              const voices = (window.speechSynthesis.getVoices() || this.cachedVoices || []);
+              const zhVoice =
+                voices.find(v => /zh[-_]CN/i.test(v.lang)) ||
+                voices.find(v => /cmn|zh|chinese/i.test(v.lang + ' ' + v.name));
+
+              const utter = new SpeechSynthesisUtterance(hanzi);
+              window.__activeHskUtterance = utter;
+
+              utter.lang = zhVoice ? zhVoice.lang : 'zh-CN';
+              if (zhVoice) utter.voice = zhVoice;
+              utter.rate = 0.9;
+              utter.pitch = 1.0;
+              utter.volume = 1.0;
+
+              utter.onstart = () => {
+                if (token === this.playToken) {
+                  this.speakingUntil = Date.now() + Math.max(1250, hanzi.length * 410 + 480);
+                }
+              };
+              utter.onend = () => {
+                if (token === this.playToken) this.markSpeechCompleted(token);
+              };
+              utter.onerror = () => {
+                if (token === this.playToken) this.markSpeechCompleted(token);
+              };
+
+              window.speechSynthesis.speak(utter);
+            } catch (e) {
+              this.markSpeechCompleted(token);
+            }
+          }, 30);
+        } catch (e) {
+          this.markSpeechCompleted(token);
+        }
+      }
+    }
+
+    /* ==========================================================================
+       3. ARCADE SOUND & VOICE CONTROLLER (WEB AUDIO + 3-TIER MANDARIN TTS)
+       ========================================================================== */
+    class ArcadeAudio {
+      constructor() {
+        this.ctx = null;
+        this.sfxEnabled = true;
+        this.voiceEngine = new ChineseVoiceEngine();
+      }
+
+      get voiceEnabled() {
+        return this.voiceEngine.voiceEnabled;
+      }
+
+      set voiceEnabled(val) {
+        this.voiceEngine.voiceEnabled = Boolean(val);
+        if (!val) this.voiceEngine.stopAll();
+      }
+
+      unlockAudioAndSpeech() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        } catch (e) {}
+
+        this.voiceEngine.unlockOnGesture();
+      }
+
+      playTone(freq, endFreq, duration, type = 'sine', volume = 0.12) {
+        if (!this.sfxEnabled) return;
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (!this.ctx) return;
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq && endFreq !== freq) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+          }
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) {}
+      }
+
+      playLaser() {
+        this.playTone(900, 240, 0.065, 'sawtooth', 0.04);
+      }
+
+      playHitCorrect() {
+        // Ultra-short 55ms soft sparkle so Mandarin voice starts cleanly with zero masking
+        this.playTone(680, 1020, 0.055, 'triangle', 0.05);
+      }
+
+      playHitWrong() {
+        this.playTone(210, 95, 0.16, 'sawtooth', 0.09);
+      }
+
+      playVictory() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => {
+          setTimeout(() => this.playTone(n, n * 1.02, 0.22, 'triangle', 0.12), i * 110);
+        });
+      }
+
+      playGameOver() {
+        const notes = [440, 392, 349.23, 293.66];
+        notes.forEach((n, i) => {
+          setTimeout(() => this.playTone(n, n * 0.95, 0.26, 'sawtooth', 0.1), i * 140);
+        });
+      }
+
+      speakHanzi(hanzi, pinyin = '', options = {}) {
+        this.voiceEngine.speakOnce(hanzi, pinyin, options);
+      }
+    }
+
+    const soundFX = new ArcadeAudio();
+
+    /* ==========================================================================
+       4. GLOBAL GAME STATE & ADAPTIVE VIEWPORT ENGINE
+       ========================================================================== */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const MAX_SHIELDS = 5;
+
+    const state = {
+      screen: 'lobby',
+      selectedLevel: 1,
+      selectedMode: 'meaning_to_hanzi',
+      showPinyin: true,
+      autoFire: false,
+      reviewMistakesOnly: false,
+      questionsPerMission: 15,
+
+      score: 0,
+      shields: MAX_SHIELDS,
+      combo: 0,
+      maxCombo: 0,
+      wavesCleared: 0,
+      totalWaves: 15,
+      totalShotsCorrect: 0,
+      totalShotsWrong: 0,
+
+      waveId: 0,
+      waveLocked: false,
+      waveTransitionTimer: 0,
+      waveMaxWaitTimer: 0,
+
+      currentWord: null,
+      wordQueue: [],
+      missedWordsMap: new Map(),
+      practicedLog: new Map(),
+
+      lastShotTime: 0,
+      singleShotCooldown: 240,
+      autoFireInterval: 650,
+      screenShake: 0,
+      toastTimer: null
+    };
+
+    const player = {
+      x: width / 2,
+      y: height - 90,
+      targetX: width / 2,
+      width: 48,
+      height: 54,
+      speed: 620,
+      thrusterPhase: 0
+    };
+
+    const keys = { left: false, right: false };
+    let pointerActive = false;
+
+    let stars = [];
+    let bullets = [];
+    let enemies = [];
+    let particles = [];
+    let floatingTexts = [];
+
+    function computeSafePlayerY() {
+      const mobileBar = document.getElementById('mobileControls');
+      let bottomReserve = 66;
+      if (mobileBar && getComputedStyle(mobileBar).display !== 'none') {
+        const rect = mobileBar.getBoundingClientRect();
+        if (rect && rect.top > 0) {
+          bottomReserve = Math.max(bottomReserve, height - rect.top + 38);
+        } else {
+          bottomReserve = 118;
+        }
+      } else if (height < 520) {
+        bottomReserve = 56;
+      }
+      return Math.max(150, height - bottomReserve);
+    }
+
+    function resizeCanvas() {
+      const rect = document.body.getBoundingClientRect();
+      width = Math.max(300, Math.floor(rect.width || window.innerWidth));
+      height = Math.max(300, Math.floor(rect.height || window.innerHeight));
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      player.width = width < 480 ? 42 : 50;
+      player.height = width < 480 ? 48 : 56;
+      player.y = computeSafePlayerY();
+      player.x = Math.max(player.width * 0.7, Math.min(width - player.width * 0.7, player.x));
+      player.targetX = Math.max(player.width * 0.7, Math.min(width - player.width * 0.7, player.targetX));
+
+      if (stars.length === 0) {
+        initStarfield();
+      } else {
+        stars.forEach(s => {
+          s.x = Math.random() * width;
+          s.y = Math.random() * height;
+        });
+      }
+
+      if (state.screen === 'playing' && enemies.length > 0) {
+        layoutEnemyFormation(enemies);
+      }
+    }
+
+    function initStarfield() {
+      stars = [];
+      const count = Math.min(130, Math.floor((width * height) / 8500));
+      for (let i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          size: Math.random() * 1.9 + 0.5,
+          speed: Math.random() * 32 + 12,
+          alpha: Math.random() * 0.7 + 0.25,
+          twinkle: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(resizeCanvas, 120);
+      setTimeout(resizeCanvas, 360);
+    });
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => resizeCanvas());
+      ro.observe(document.body);
+    }
+    resizeCanvas();
+
+    /* ==========================================================================
+       5. LOBBY UI & HSK NOTEBOOK RENDERING
+       ========================================================================== */
+    function renderLobbyLevels() {
+      const grid = document.getElementById('levelGrid');
+      grid.innerHTML = '';
+
+      Object.values(HSK_DATA).forEach(lvl => {
+        const isActive = state.selectedLevel === lvl.level;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `glass-card rounded-2xl p-2.5 sm:p-3 text-left flex flex-col justify-between ${isActive ? 'active' : ''}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-arcade font-extrabold text-xs sm:text-base" style="color: ${lvl.color}">${lvl.title}</span>
+            <span class="text-[9px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-900/80 text-slate-300 border border-slate-700/70">
+              ${lvl.badge}
+            </span>
+          </div>
+          <p class="text-[10px] sm:text-xs text-slate-300 mt-1 line-clamp-2 leading-snug">${lvl.desc}</p>
+        `;
+        card.addEventListener('click', () => {
+          soundFX.unlockAudioAndSpeech();
+          state.selectedLevel = lvl.level;
+          document.getElementById('selectedLevelInfo').textContent = `${lvl.title} (${lvl.badge}) • ${lvl.words.length} từ vựng`;
+          renderLobbyLevels();
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function bindLobbyControls() {
+      document.querySelectorAll('.mode-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          soundFX.unlockAudioAndSpeech();
+          document.querySelectorAll('.mode-card').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.selectedMode = btn.dataset.mode;
+        });
+      });
+
+      document.getElementById('btnTestVoice').addEventListener('click', () => {
+        soundFX.unlockAudioAndSpeech();
+        soundFX.voiceEnabled = true;
+        soundFX.speakHanzi('你好，欢迎学习汉语！', 'Nǐ hǎo, huānyíng xuéxí Hànyǔ!', { force: true });
+      });
+
+      document.getElementById('btnOpenNotebook').addEventListener('click', () => {
+        soundFX.unlockAudioAndSpeech();
+        openNotebook(state.selectedLevel);
+      });
+
+      document.getElementById('btnCloseNotebook').addEventListener('click', () => {
+        document.getElementById('notebookModal').classList.add('hidden');
+      });
+
+      document.getElementById('notebookSearch').addEventListener('input', (e) => {
+        const activeTab = document.querySelector('#notebookLevelTabs button[data-active="true"]');
+        const lvl = activeTab ? Number(activeTab.dataset.level) : state.selectedLevel;
+        renderNotebookGrid(lvl, e.target.value);
+      });
+
+      const startBtn = document.getElementById('startBtn');
+      if (startBtn) {
+        startBtn.addEventListener('click', () => {
+          soundFX.unlockAudioAndSpeech();
+          window.startGame(false);
+        });
+      }
+    }
+
+    function openNotebook(level) {
+      const modal = document.getElementById('notebookModal');
+      const tabs = document.getElementById('notebookLevelTabs');
+      const searchInput = document.getElementById('notebookSearch');
+      searchInput.value = '';
+
+      tabs.innerHTML = '';
+      Object.values(HSK_DATA).forEach(lvl => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.level = lvl.level;
+        btn.dataset.active = lvl.level === level ? 'true' : 'false';
+        btn.className = `px-2.5 py-1.5 rounded-xl text-xs font-bold shrink-0 border transition cursor-pointer ${
+          lvl.level === level
+            ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200'
+            : 'bg-slate-900/75 border-slate-700 text-slate-300 hover:border-sky-400'
+        }`;
+        btn.textContent = lvl.title;
+        btn.addEventListener('click', () => {
+          soundFX.unlockAudioAndSpeech();
+          openNotebook(lvl.level);
+        });
+        tabs.appendChild(btn);
+      });
+
+      document.getElementById('notebookTitle').textContent = `Sổ Tay Từ Vựng HSK ${level} (Bản 3.0)`;
+      renderNotebookGrid(level, '');
+      modal.classList.remove('hidden');
+    }
+
+    function renderNotebookGrid(level, query) {
+      const grid = document.getElementById('notebookGrid');
+      const q = (query || '').trim().toLowerCase();
+      const words = HSK_DATA[level].words.filter(w =>
+        !q ||
+        w.hanzi.includes(q) ||
+        w.pinyin.toLowerCase().includes(q) ||
+        w.vi.toLowerCase().includes(q)
+      );
+
+      if (words.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-sm">Không tìm thấy từ vựng phù hợp.</div>`;
+        return;
+      }
+
+      grid.innerHTML = '';
+      words.forEach(w => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'rounded-2xl bg-slate-900/85 hover:bg-slate-800/95 border border-slate-700/80 hover:border-sky-400/60 p-2.5 sm:p-3 text-left transition flex items-center justify-between gap-2 group cursor-pointer';
+        item.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-baseline gap-1.5 flex-wrap">
+              <span class="font-hanzi text-lg sm:text-xl font-bold text-white group-hover:text-emerald-300 transition">${w.hanzi}</span>
+              <span class="text-[11px] sm:text-xs font-semibold text-sky-300">${w.pinyin}</span>
+            </div>
+            <div class="text-[11px] sm:text-xs text-slate-300 mt-0.5 leading-snug">${w.vi}</div>
+          </div>
+          <span class="shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-sky-500/15 group-hover:bg-sky-500/30 border border-sky-400/30 flex items-center justify-center text-xs sm:text-sm text-sky-300">
+            🔊
+          </span>
+        `;
+        item.addEventListener('click', () => {
+          soundFX.unlockAudioAndSpeech();
+          soundFX.speakHanzi(w.hanzi, w.pinyin, { force: true });
+        });
+        grid.appendChild(item);
+      });
+    }
+
+    /* ==========================================================================
+       6. MISSION START, HUD SYNC & STATIONARY NON-OVERLAPPING FORMATION
+       ========================================================================== */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    window.startGame = function(reviewMistakes = false) {
+      soundFX.unlockAudioAndSpeech();
+
+      const countSelect = document.getElementById('lobbyQuestionCount');
+      const selectedCount = countSelect ? Number(countSelect.value) || 15 : 15;
+
+      state.reviewMistakesOnly = Boolean(reviewMistakes);
+      state.showPinyin = document.getElementById('lobbyPinyinCheck').checked;
+      soundFX.voiceEnabled = document.getElementById('lobbyVoiceCheck').checked;
+      state.autoFire = document.getElementById('lobbyAutoFireCheck').checked;
+      state.questionsPerMission = selectedCount;
+
+      const levelPool = HSK_DATA[state.selectedLevel].words;
+      if (state.reviewMistakesOnly && state.missedWordsMap.size > 0) {
+        state.wordQueue = shuffleArray(Array.from(state.missedWordsMap.values()));
+      } else {
+        state.reviewMistakesOnly = false;
+        state.wordQueue = shuffleArray(levelPool).slice(0, Math.min(state.questionsPerMission, levelPool.length));
+      }
+
+      // Pre-warm first 5 mission words into RAM Blob cache immediately
+      soundFX.voiceEngine.prefetchWaveWords(state.wordQueue.slice(0, 5));
+
+      state.score = 0;
+      state.shields = MAX_SHIELDS;
+      state.combo = 0;
+      state.maxCombo = 0;
+      state.wavesCleared = 0;
+      state.totalWaves = state.wordQueue.length;
+      state.totalShotsCorrect = 0;
+      state.totalShotsWrong = 0;
+      state.waveId = 0;
+      state.waveLocked = false;
+      state.waveTransitionTimer = 0;
+      state.waveMaxWaitTimer = 0;
+      state.missedWordsMap.clear();
+      state.practicedLog.clear();
+      state.screenShake = 0;
+
+      bullets = [];
+      enemies = [];
+      particles = [];
+      floatingTexts = [];
+
+      document.getElementById('startScreen').classList.add('hidden');
+      document.getElementById('notebookModal').classList.add('hidden');
+      document.getElementById('gameOverScreen').classList.add('hidden');
+      document.getElementById('hudLayer').classList.remove('hidden');
+      document.getElementById('learningToast').classList.add('hidden');
+      document.getElementById('targetAudioStatus').classList.add('hidden');
+
+      state.screen = 'playing';
+      resizeCanvas();
+      player.x = width / 2;
+      player.targetX = width / 2;
+      player.y = computeSafePlayerY();
+
+      updateHudToggles();
+      updateHudStats();
+      spawnNextWordWave();
+    };
+
+    function updateHudToggles() {
+      const btnPinyin = document.getElementById('btnTogglePinyin');
+      btnPinyin.textContent = state.showPinyin ? 'Pinyin: BẬT' : 'Pinyin: TẮT';
+      btnPinyin.className = state.showPinyin
+        ? 'px-2 py-1 sm:py-1.5 rounded-xl text-[10px] sm:text-xs font-bold border transition bg-sky-500/25 border-sky-400/60 text-sky-200 hover:bg-sky-500/40 cursor-pointer'
+        : 'px-2 py-1 sm:py-1.5 rounded-xl text-[10px] sm:text-xs font-bold border transition bg-slate-800/80 border-slate-600 text-slate-400 hover:border-slate-500 cursor-pointer';
+
+      const btnAuto = document.getElementById('btnToggleAutoFire');
+      btnAuto.textContent = state.autoFire ? 'Tự bắn: BẬT' : 'Tự bắn: TẮT';
+      btnAuto.className = state.autoFire
+        ? 'hidden sm:inline-flex px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition bg-amber-500/25 border-amber-400/65 text-amber-200 hover:bg-amber-500/40 cursor-pointer'
+        : 'hidden sm:inline-flex px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition bg-slate-800/85 border-slate-600 text-slate-300 hover:border-sky-400 cursor-pointer';
+
+      const btnMobileAuto = document.getElementById('btnMobileAutoFire');
+      if (btnMobileAuto) {
+        btnMobileAuto.textContent = state.autoFire ? 'Tự bắn: BẬT' : 'Tự bắn: TẮT';
+        btnMobileAuto.className = state.autoFire
+          ? 'flex-1 min-h-[42px] sm:min-h-[44px] px-2.5 py-1.5 rounded-xl bg-amber-500/25 border border-amber-400/70 text-amber-200 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer'
+          : 'flex-1 min-h-[42px] sm:min-h-[44px] px-2.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-600 text-slate-300 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer';
+      }
+
+      const btnVoice = document.getElementById('btnToggleVoice');
+      btnVoice.textContent = soundFX.voiceEnabled ? '🗣️' : '🔇';
+      btnVoice.style.opacity = soundFX.voiceEnabled ? '1' : '0.5';
+
+      const btnSfx = document.getElementById('btnToggleSfx');
+      btnSfx.textContent = soundFX.sfxEnabled ? '🔊' : '🔈';
+      btnSfx.style.opacity = soundFX.sfxEnabled ? '1' : '0.5';
+    }
+
+    function updateHudStats() {
+      const lvlBadge = document.getElementById('hudLevelBadge');
+      lvlBadge.textContent = state.reviewMistakesOnly ? `ÔN TẬP HSK ${state.selectedLevel}` : `HSK ${state.selectedLevel}`;
+
+      const heartsEl = document.getElementById('hudHearts');
+      let heartsHTML = '';
+      for (let i = 0; i < MAX_SHIELDS; i++) {
+        heartsHTML += i < state.shields
+          ? '<span class="drop-shadow">🛡️</span>'
+          : '<span class="opacity-25 grayscale">🛡️</span>';
+      }
+      heartsEl.innerHTML = heartsHTML;
+
+      document.getElementById('hudScore').textContent = state.score.toLocaleString('vi-VN');
+
+      const comboBox = document.getElementById('hudComboBox');
+      if (state.combo >= 2) {
+        comboBox.classList.remove('hidden');
+        document.getElementById('hudCombo').textContent = `x${state.combo}`;
+      } else {
+        comboBox.classList.add('hidden');
+      }
+
+      document.getElementById('hudProgressText').textContent = `${state.wavesCleared}/${state.totalWaves}`;
+      const pct = state.totalWaves > 0 ? Math.min(100, (state.wavesCleared / state.totalWaves) * 100) : 0;
+      document.getElementById('hudProgressBar').style.width = `${pct}%`;
+    }
+
+    function updateTargetRadarPrompt(autoSpeakOnSpawn = true) {
+      const w = state.currentWord;
+      if (!w) return;
+
+      soundFX.voiceEngine.prefetchWord(w.hanzi);
+
+      const modeTag = document.getElementById('targetModeTag');
+      const mainEl = document.getElementById('targetMainDisplay');
+      const subEl = document.getElementById('targetSubDisplay');
+
+      if (state.selectedMode === 'meaning_to_hanzi') {
+        modeTag.textContent = 'BẮN HÁN TỰ';
+        mainEl.textContent = w.vi;
+        mainEl.className = 'text-base sm:text-2xl font-extrabold text-white truncate';
+        subEl.textContent = state.showPinyin ? `Gợi ý Pinyin: ${w.pinyin}` : 'Gợi ý Pinyin: Đang ẩn';
+      } else if (state.selectedMode === 'hanzi_to_meaning') {
+        modeTag.textContent = 'BẮN NGHĨA VIỆT';
+        mainEl.textContent = w.hanzi;
+        mainEl.className = 'hanzi-glow text-xl sm:text-3xl font-black text-emerald-300 truncate';
+        subEl.textContent = state.showPinyin ? w.pinyin : 'Hãy nhận diện Hán tự!';
+        if (autoSpeakOnSpawn) {
+          soundFX.voiceEngine.speakAfterCurrentIfBusy(w.hanzi, w.pinyin, {
+            dedupeKey: `spawn_${state.waveId}_${w.hanzi}`
+          });
+        }
+      } else {
+        modeTag.textContent = 'LUYỆN NGHE';
+        mainEl.textContent = '🎧 Nghe & Bắn Hán Tự';
+        mainEl.className = 'text-base sm:text-2xl font-extrabold text-fuchsia-300 truncate';
+        subEl.textContent = state.showPinyin ? `Phiên âm: ${w.pinyin}` : 'Bấm "Nghe lại (R)" để nghe phát âm';
+        if (autoSpeakOnSpawn) {
+          soundFX.voiceEngine.speakAfterCurrentIfBusy(w.hanzi, w.pinyin, {
+            force: true,
+            dedupeKey: `spawn_${state.waveId}_${w.hanzi}`
+          });
+        }
+      }
+
+      if (state.screen === 'playing' && enemies.length > 0) {
+        requestAnimationFrame(() => layoutEnemyFormation(enemies));
+      }
+    }
+
+    function layoutEnemyFormation(podList) {
+      const count = podList.length;
+      if (count === 0) return;
+
+      const isMobile = width < 640;
+      const isNarrowMobile = width < 390;
+      const isCompactLandscape = height < 500;
+      const sideMargin = isNarrowMobile ? 6 : (isMobile ? 8 : 20);
+      const gap = isNarrowMobile ? 6 : (isMobile ? 9 : 14);
+      const availableWidth = Math.max(160, width - sideMargin * 2 - gap * (count - 1));
+      const podWidth = Math.min(205, Math.floor(availableWidth / count));
+      const totalRowWidth = podWidth * count + gap * (count - 1);
+      const startX = (width - totalRowWidth) / 2;
+
+      const isHanziLabel = state.selectedMode !== 'hanzi_to_meaning';
+      const desiredPodHeight = isHanziLabel
+        ? (isMobile || isCompactLandscape ? 78 : 92)
+        : (isMobile || isCompactLandscape ? 94 : 106);
+
+      player.y = computeSafePlayerY();
+      const hudEl = document.getElementById('topHud');
+      const hudRect = hudEl ? hudEl.getBoundingClientRect() : null;
+      const topHudBottom = hudRect && hudRect.bottom > 0 ? hudRect.bottom : (isMobile ? 148 : 172);
+
+      const shipClearance = isCompactLandscape ? 58 : (isMobile ? 76 : 88);
+      const availableVertical = Math.max(82, player.y - topHudBottom - (shipClearance + 12));
+      const podHeight = Math.min(desiredPodHeight, Math.max(60, Math.floor(availableVertical * 0.72)));
+
+      const safeTop = topHudBottom + (isCompactLandscape ? 8 : 14) + podHeight / 2;
+      const safeBottom = Math.max(safeTop + 6, player.y - shipClearance - podHeight / 2);
+      const baseCenterY = Math.min(safeBottom, Math.max(safeTop, (safeTop + safeBottom) * 0.46));
+
+      const desiredChevron = isCompactLandscape ? 10 : (isMobile ? 26 : 26);
+      const maxChevron = Math.min(desiredChevron, Math.max(0, (safeBottom - safeTop) * 0.45));
+
+      podList.forEach((pod, idx) => {
+        const centerX = startX + idx * (podWidth + gap) + podWidth / 2;
+        const chevronSign = idx % 2 === 0 ? -1 : 1;
+        const clampedCenterY = Math.max(
+          safeTop,
+          Math.min(safeBottom, baseCenterY + chevronSign * maxChevron)
+        );
+
+        pod.baseX = centerX;
+        pod.baseY = clampedCenterY;
+        pod.x = centerX;
+        pod.y = clampedCenterY;
+        pod.width = podWidth;
+        pod.height = podHeight;
+      });
+    }
+
+    function spawnNextWordWave() {
+      if (state.wordQueue.length === 0) {
+        finishMission(true);
+        return;
+      }
+
+      state.waveId++;
+      state.waveLocked = false;
+      state.waveTransitionTimer = 0;
+      state.waveMaxWaitTimer = 0;
+      bullets = [];
+
+      const correctWord = state.wordQueue.shift();
+      state.currentWord = correctWord;
+      updateTargetRadarPrompt(true);
+
+      const levelPool = HSK_DATA[state.selectedLevel].words;
+      const distractorPool = shuffleArray(levelPool.filter(w => w.hanzi !== correctWord.hanzi));
+      const optionCount = width < 640 ? 4 : 5;
+      const distractors = distractorPool.slice(0, optionCount - 1);
+      const options = shuffleArray([correctWord, ...distractors]);
+
+      // Pre-fetch audio for all pods in this wave + next queued word so any hit speaks in 0ms
+      soundFX.voiceEngine.prefetchWaveWords(options);
+      if (state.wordQueue.length > 0) {
+        soundFX.voiceEngine.prefetchWord(state.wordQueue[0].hanzi);
+      }
+
+      enemies = options.map((wordObj, idx) => ({
+        word: wordObj,
+        isCorrect: wordObj.hanzi === correctWord.hanzi,
+        disabled: false,
+        hitResolved: false,
+        baseX: 0,
+        baseY: 0,
+        x: 0,
+        y: 0,
+        width: 140,
+        height: 82,
+        wobblePhase: idx * 1.15,
+        shakeTimer: 0,
+        spawnScale: 0.25
+      }));
+
+      layoutEnemyFormation(enemies);
+    }
+
+    function showToast(htmlText, isSuccess) {
+      const toast = document.getElementById('learningToast');
+      const textEl = document.getElementById('learningToastText');
+      textEl.innerHTML = htmlText;
+      toast.className = isSuccess
+        ? 'mx-auto max-w-xl w-full rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 text-center shadow-lg bg-emerald-950/92 border border-emerald-400/75 text-emerald-100'
+        : 'mx-auto max-w-xl w-full rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 text-center shadow-lg bg-rose-950/94 border border-rose-400/80 text-rose-100';
+      toast.classList.remove('hidden');
+
+      if (state.screen === 'playing' && enemies.length > 0) {
+        requestAnimationFrame(() => layoutEnemyFormation(enemies));
+      }
+
+      if (state.toastTimer) clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        if (state.screen === 'playing' && enemies.length > 0) {
+          layoutEnemyFormation(enemies);
+        }
+      }, 3000);
+    }
+
+    function recordWordOutcome(wordObj, hadMistake) {
+      const existing = state.practicedLog.get(wordObj.hanzi);
+      if (existing) {
+        existing.hadMistake = existing.hadMistake || hadMistake;
+      } else {
+        state.practicedLog.set(wordObj.hanzi, { word: wordObj, hadMistake });
+      }
+      if (hadMistake) {
+        state.missedWordsMap.set(wordObj.hanzi, wordObj);
+      }
+    }
+
+    function finishMission(isVictory) {
+      state.screen = 'summary';
+      state.waveLocked = true;
+      bullets = [];
+      enemies = [];
+      soundFX.voiceEngine.stopAll();
+
+      document.getElementById('hudLayer').classList.add('hidden');
+      document.getElementById('gameOverScreen').classList.remove('hidden');
+
+      const badge = document.getElementById('summaryBadge');
+      const title = document.getElementById('summaryTitle');
+      const sub = document.getElementById('summarySubtitle');
+
+      if (isVictory) {
+        soundFX.playVictory();
+        badge.textContent = 'HOÀN THÀNH NHIỆM VỤ HSK 3.0';
+        badge.className = 'inline-block px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider mb-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+        title.textContent = 'CHIẾN THẮNG RỰC RỠ!';
+        sub.textContent = `Bạn đã chinh phục trọn vẹn bài luyện tập HSK ${state.selectedLevel} (Bản 3.0)!`;
+      } else {
+        soundFX.playGameOver();
+        badge.textContent = 'KẾT THÚC LƯỢT BAY';
+        badge.className = 'inline-block px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider mb-1.5 bg-rose-500/20 text-rose-300 border border-rose-400/40';
+        title.textContent = 'KHIÊN NĂNG LƯỢNG CẠN!';
+        sub.textContent = 'Đừng lo! Hãy xem lại các từ vừa bắn nhầm và thử lại ngay nhé.';
+      }
+
+      const totalAttempts = state.totalShotsCorrect + state.totalShotsWrong;
+      const accuracy = totalAttempts > 0 ? Math.round((state.totalShotsCorrect / totalAttempts) * 100) : 100;
+
+      document.getElementById('statScore').textContent = state.score.toLocaleString('vi-VN');
+      document.getElementById('statAccuracy').textContent = `${accuracy}%`;
+      document.getElementById('statMaxCombo').textContent = `x${state.maxCombo}`;
+      document.getElementById('statMissedCount').textContent = state.missedWordsMap.size;
+
+      const listEl = document.getElementById('practicedWordsList');
+      listEl.innerHTML = '';
+      const entries = Array.from(state.practicedLog.values());
+
+      if (entries.length === 0) {
+        listEl.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">Chưa có từ nào được ghi nhận trong lượt này.</div>';
+      } else {
+        entries.forEach(({ word, hadMistake }) => {
+          const row = document.createElement('div');
+          row.className = `rounded-xl px-3 py-2 flex items-center justify-between gap-2 border ${
+            hadMistake
+              ? 'bg-rose-950/35 border-rose-500/40'
+              : 'bg-emerald-950/25 border-emerald-500/30'
+          }`;
+          row.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-sm shrink-0">${hadMistake ? '⚠️' : '✅'}</span>
+              <div class="min-w-0">
+                <div class="flex items-baseline gap-1.5 flex-wrap">
+                  <span class="font-hanzi text-base sm:text-lg font-bold text-white">${word.hanzi}</span>
+                  <span class="text-[11px] sm:text-xs font-semibold text-sky-300">${word.pinyin}</span>
+                </div>
+                <div class="text-[11px] sm:text-xs text-slate-300 truncate">${word.vi}</div>
+              </div>
+            </div>
+            <button type="button" class="speak-row-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 text-xs font-bold transition cursor-pointer">
+              🔊 Nghe
+            </button>
+          `;
+          row.querySelector('.speak-row-btn').addEventListener('click', () => {
+            soundFX.unlockAudioAndSpeech();
+            soundFX.speakHanzi(word.hanzi, word.pinyin, { force: true });
+          });
+          listEl.appendChild(row);
+        });
+      }
+
+      const btnReview = document.getElementById('btnReviewMistakes');
+      if (state.missedWordsMap.size > 0) {
+        btnReview.disabled = false;
+        btnReview.classList.remove('opacity-40', 'cursor-not-allowed');
+        btnReview.innerHTML = `<span>🔁</span><span>Ôn tập từ sai (${state.missedWordsMap.size})</span>`;
+      } else {
+        btnReview.disabled = true;
+        btnReview.classList.add('opacity-40', 'cursor-not-allowed');
+        btnReview.innerHTML = `<span>✨</span><span>Không có từ sai</span>`;
+      }
+
+      const btnNext = document.getElementById('btnNextLevel');
+      if (state.selectedLevel < 6) {
+        btnNext.innerHTML = `<span>⏭️</span><span>Lên HSK ${state.selectedLevel + 1}</span>`;
+      } else {
+        btnNext.innerHTML = `<span>🏆</span><span>Luyện lại HSK 6</span>`;
+      }
+    }
+
+    /* ==========================================================================
+       7. SINGLE-SHOT LASER FIRING & VISUAL EFFECTS
+       ========================================================================== */
+    function fireSingleLaser() {
+      if (state.screen !== 'playing' || state.waveLocked) return;
+      const now = performance.now();
+      if (now - state.lastShotTime < state.singleShotCooldown) return;
+      state.lastShotTime = now;
+
+      soundFX.unlockAudioAndSpeech();
+      soundFX.playLaser();
+
+      bullets.push({
+        x: player.x,
+        y: player.y - player.height * 0.52,
+        vy: -980,
+        radius: 4.5,
+        trail: []
+      });
+    }
+
+    function createExplosion(x, y, color, count = 20) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = Math.random() * 220 + 60;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: Math.random() * 3.8 + 1.5,
+          color,
+          life: 1,
+          decay: Math.random() * 1.6 + 1.1
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color, size = 18) {
+      floatingTexts.push({
+        x,
+        y,
+        vy: -44,
+        text,
+        color,
+        size,
+        life: 1,
+        decay: 0.78
+      });
+    }
+
+    /* ==========================================================================
+       8. INPUT LISTENERS (KEYBOARD, MOUSE, TOUCH DRAG & MOBILE BUTTONS)
+       ========================================================================== */
+    window.addEventListener('keydown', (e) => {
+      soundFX.unlockAudioAndSpeech();
+
+      if (e.key === 'Enter' && state.screen === 'lobby') {
+        const notebookHidden = document.getElementById('notebookModal').classList.contains('hidden');
+        if (notebookHidden) {
+          e.preventDefault();
+          window.startGame(false);
+          return;
+        }
+      }
+
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+
+      if (e.code === 'Space' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        if (state.screen === 'playing') {
+          e.preventDefault();
+          fireSingleLaser();
+        }
+      }
+
+      if ((e.key === 'r' || e.key === 'R') && state.screen === 'playing' && state.currentWord) {
+        soundFX.speakHanzi(state.currentWord.hanzi, state.currentWord.pinyin, { force: true });
+      }
+
+      if ((e.key === 't' || e.key === 'T') && state.screen === 'playing') {
+        state.autoFire = !state.autoFire;
+        updateHudToggles();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (state.screen !== 'playing') return;
+      const rect = canvas.getBoundingClientRect();
+      player.targetX = e.clientX - rect.left;
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+      soundFX.unlockAudioAndSpeech();
+      if (state.screen !== 'playing' || e.button !== 0) return;
+      const rect = canvas.getBoundingClientRect();
+      player.targetX = e.clientX - rect.left;
+      fireSingleLaser();
+    });
+
+    canvas.addEventListener('touchstart', (e) => {
+      soundFX.unlockAudioAndSpeech();
+      if (state.screen !== 'playing') return;
+      e.preventDefault();
+      pointerActive = true;
+      const touch = e.touches[0];
+      const rect = canvas.getBoundingClientRect();
+      player.targetX = touch.clientX - rect.left;
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (state.screen !== 'playing' || !pointerActive) return;
+      e.preventDefault();
+      const touch = e.touches[0];
+      const rect = canvas.getBoundingClientRect();
+      player.targetX = touch.clientX - rect.left;
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', () => {
+      pointerActive = false;
+    });
+
+    document.getElementById('btnMobileFire').addEventListener('click', (e) => {
+      e.stopPropagation();
+      soundFX.unlockAudioAndSpeech();
+      fireSingleLaser();
+    });
+
+    document.getElementById('btnMobileListen').addEventListener('click', (e) => {
+      e.stopPropagation();
+      soundFX.unlockAudioAndSpeech();
+      if (state.currentWord) {
+        soundFX.speakHanzi(state.currentWord.hanzi, state.currentWord.pinyin, { force: true });
+      }
+    });
+
+    document.getElementById('btnMobileAutoFire').addEventListener('click', (e) => {
+      e.stopPropagation();
+      soundFX.unlockAudioAndSpeech();
+      state.autoFire = !state.autoFire;
+      updateHudToggles();
+    });
+
+    document.getElementById('btnToggleAutoFire').addEventListener('click', () => {
+      soundFX.unlockAudioAndSpeech();
+      state.autoFire = !state.autoFire;
+      updateHudToggles();
+    });
+
+    document.getElementById('btnTogglePinyin').addEventListener('click', () => {
+      soundFX.unlockAudioAndSpeech();
+      state.showPinyin = !state.showPinyin;
+      updateHudToggles();
+      updateTargetRadarPrompt(false);
+    });
+
+    document.getElementById('btnToggleVoice').addEventListener('click', () => {
+      soundFX.unlockAudioAndSpeech();
+      soundFX.voiceEnabled = !soundFX.voiceEnabled;
+      updateHudToggles();
+      if (soundFX.voiceEnabled && state.currentWord) {
+        soundFX.speakHanzi(state.currentWord.hanzi, state.currentWord.pinyin, { force: true });
+      }
+    });
+
+    document.getElementById('btnToggleSfx').addEventListener('click', () => {
+      soundFX.unlockAudioAndSpeech();
+      soundFX.sfxEnabled = !soundFX.sfxEnabled;
+      updateHudToggles();
+    });
+
+    document.getElementById('btnReplayAudio').addEventListener('click', () => {
+      soundFX.unlockAudioAndSpeech();
+      if (state.currentWord) {
+        soundFX.speakHanzi(state.currentWord.hanzi, state.currentWord.pinyin, { force: true });
+      }
+    });
+
+    document.getElementById('btnExitToLobby').addEventListener('click', () => {
+      state.screen = 'lobby';
+      bullets = [];
+      enemies = [];
+      soundFX.voiceEngine.stopAll();
+      document.getElementById('hudLayer').classList.add('hidden');
+      document.getElementById('learningToast').classList.add('hidden');
+      document.getElementById('targetAudioStatus').classList.add('hidden');
+      document.getElementById('startScreen').classList.remove('hidden');
+    });
+
+    document.getElementById('btnReplayMission').addEventListener('click', () => {
+      window.startGame(false);
+    });
+
+    document.getElementById('btnReviewMistakes').addEventListener('click', () => {
+      if (state.missedWordsMap.size > 0) {
+        window.startGame(true);
+      }
+    });
+
+    document.getElementById('btnNextLevel').addEventListener('click', () => {
+      if (state.selectedLevel < 6) {
+        state.selectedLevel++;
+      }
+      renderLobbyLevels();
+      window.startGame(false);
+    });
+
+    document.getElementById('btnSummaryHome').addEventListener('click', () => {
+      state.screen = 'lobby';
+      soundFX.voiceEngine.stopAll();
+      document.getElementById('gameOverScreen').classList.add('hidden');
+      document.getElementById('startScreen').classList.remove('hidden');
+      renderLobbyLevels();
+    });
+
+    /* ==========================================================================
+       9. GAME UPDATE LOOP & SINGLE-SHOT COLLISION DETECTION
+       ========================================================================== */
+    function update(dt) {
+      stars.forEach(s => {
+        s.y += s.speed * dt;
+        s.twinkle += dt * 3;
+        if (s.y > height) {
+          s.y = -4;
+          s.x = Math.random() * width;
+        }
+      });
+
+      particles.forEach(p => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.96;
+        p.vy *= 0.96;
+        p.life -= p.decay * dt;
+      });
+      particles = particles.filter(p => p.life > 0);
+
+      floatingTexts.forEach(ft => {
+        ft.y += ft.vy * dt;
+        ft.life -= ft.decay * dt;
+      });
+      floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+
+      if (state.screenShake > 0) {
+        state.screenShake = Math.max(0, state.screenShake - dt * 28);
+      }
+
+      if (state.screen !== 'playing') return;
+
+      player.thrusterPhase += dt * 24;
+      const halfShip = player.width * 0.65;
+      if (keys.left) {
+        player.targetX -= player.speed * dt;
+      }
+      if (keys.right) {
+        player.targetX += player.speed * dt;
+      }
+      player.targetX = Math.max(halfShip, Math.min(width - halfShip, player.targetX));
+      player.x += (player.targetX - player.x) * Math.min(1, dt * 18);
+
+      if (state.autoFire && !state.waveLocked) {
+        const now = performance.now();
+        if (now - state.lastShotTime >= state.autoFireInterval) {
+          fireSingleLaser();
+        }
+      }
+
+      if (state.waveLocked) {
+        state.waveTransitionTimer -= dt;
+        state.waveMaxWaitTimer -= dt;
+        const stillSpeaking = soundFX.voiceEngine.isBusySpeaking();
+        if ((state.waveTransitionTimer <= 0 && !stillSpeaking) || state.waveMaxWaitTimer <= 0) {
+          spawnNextWordWave();
+        }
+        return;
+      }
+
+      enemies.forEach(enemy => {
+        enemy.wobblePhase += dt * 2.4;
+        if (enemy.spawnScale < 1) {
+          enemy.spawnScale = Math.min(1, enemy.spawnScale + dt * 4.5);
+        }
+        const shakeOffset = enemy.shakeTimer > 0 ? Math.sin(enemy.shakeTimer * 45) * 6 : 0;
+        if (enemy.shakeTimer > 0) {
+          enemy.shakeTimer = Math.max(0, enemy.shakeTimer - dt);
+        }
+        enemy.x = enemy.baseX + shakeOffset;
+        enemy.y = enemy.baseY + Math.sin(enemy.wobblePhase) * 3.5;
+      });
+
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.trail.push({ x: b.x, y: b.y });
+        if (b.trail.length > 5) b.trail.shift();
+        b.y += b.vy * dt;
+
+        if (b.y < -30) {
+          bullets.splice(i, 1);
+          continue;
+        }
+
+        let bulletConsumed = false;
+        for (let j = 0; j < enemies.length; j++) {
+          const enemy = enemies[j];
+          if (enemy.disabled || enemy.hitResolved) continue;
+
+          const hw = enemy.width * 0.5;
+          const hh = enemy.height * 0.5;
+
+          if (
+            b.x >= enemy.x - hw - b.radius &&
+            b.x <= enemy.x + hw + b.radius &&
+            b.y >= enemy.y - hh - b.radius &&
+            b.y <= enemy.y + hh + b.radius
+          ) {
+            bullets.splice(i, 1);
+            bulletConsumed = true;
+            handleBulletHitPod(enemy);
+            break;
+          }
+        }
+
+        if (bulletConsumed && state.waveLocked) break;
+      }
+    }
+
+    function handleBulletHitPod(enemy) {
+      if (state.waveLocked || enemy.disabled || enemy.hitResolved) return;
+      enemy.hitResolved = true;
+
+      if (enemy.isCorrect) {
+        state.waveLocked = true;
+        bullets = [];
+        soundFX.unlockAudioAndSpeech();
+        soundFX.playHitCorrect();
+
+        // Always pronounce the hit target immediately and completely without interruption
+        soundFX.speakHanzi(enemy.word.hanzi, enemy.word.pinyin, {
+          force: true
+        });
+
+        state.combo++;
+        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+        state.totalShotsCorrect++;
+        state.wavesCleared++;
+
+        const points = 100 + Math.min(100, (state.combo - 1) * 20);
+        state.score += points;
+
+        recordWordOutcome(enemy.word, false);
+        createExplosion(enemy.x, enemy.y, '#34d399', 26);
+        addFloatingText(enemy.x, enemy.y - 24, `+${points}`, '#6ee7b7', 20);
+        addFloatingText(enemy.x, enemy.y + 4, `🔊 ${enemy.word.hanzi}`, '#fef08a', 20);
+
+        showToast(
+          `✅ Chính xác! <span class="font-hanzi font-bold text-white text-base">${enemy.word.hanzi}</span> <span class="text-sky-300">(${enemy.word.pinyin})</span> — <span class="text-emerald-200">${enemy.word.vi}</span>`,
+          true
+        );
+
+        updateHudStats();
+        state.waveTransitionTimer = 1.05;
+        state.waveMaxWaitTimer = 4.2;
+      } else {
+        enemy.disabled = true;
+        enemy.shakeTimer = 0.45;
+        state.combo = 0;
+        state.totalShotsWrong++;
+        state.shields = Math.max(0, state.shields - 1);
+        state.screenShake = 8;
+
+        soundFX.unlockAudioAndSpeech();
+        soundFX.playHitWrong();
+
+        // Pronounce the word on the hit pod as well so every hit gives immediate spoken feedback
+        soundFX.speakHanzi(enemy.word.hanzi, enemy.word.pinyin, {
+          force: true
+        });
+
+        recordWordOutcome(state.currentWord, true);
+        createExplosion(enemy.x, enemy.y, '#fb7185', 16);
+        addFloatingText(enemy.x, enemy.y - 16, `🔊 ${enemy.word.hanzi}`, '#fda4af', 17);
+
+        showToast(
+          `❌ Bắn nhầm <span class="font-hanzi font-bold text-white">${enemy.word.hanzi}</span> (${enemy.word.pinyin}): <span class="underline">${enemy.word.vi}</span>. Hãy ngắm lại mục tiêu!`,
+          false
+        );
+
+        updateHudStats();
+
+        if (state.shields <= 0) {
+          state.waveLocked = true;
+          setTimeout(() => finishMission(false), 1150);
+        }
+      }
+    }
+
+    /* ==========================================================================
+       10. CANVAS RENDERING (ADAPTIVE MULTI-LINE TEXT WRAPPING & STARFIGHTER)
+       ========================================================================== */
+    function drawWrappedText(text, x, y, maxWidth, maxLines, baseFontSize, fontFamily, color, weight = '700') {
+      let fontSize = baseFontSize;
+      const minFontSize = 10;
+
+      function buildLines(size) {
+        ctx.font = `${weight} ${size}px ${fontFamily}`;
+        const hasSpaces = /\s/.test(text);
+        const tokens = hasSpaces ? text.split(/\s+/) : Array.from(text);
+        const lines = [];
+        let current = '';
+
+        for (let i = 0; i < tokens.length; i++) {
+          const token = tokens[i];
+          const candidate = current ? (hasSpaces ? `${current} ${token}` : `${current}${token}`) : token;
+          if (ctx.measureText(candidate).width <= maxWidth) {
+            current = candidate;
+          } else {
+            if (current) lines.push(current);
+            current = token;
+          }
+        }
+        if (current) lines.push(current);
+        return lines;
+      }
+
+      let lines = buildLines(fontSize);
+      while (fontSize > minFontSize && (lines.length > maxLines || lines.some(l => ctx.measureText(l).width > maxWidth))) {
+        fontSize -= 1;
+        lines = buildLines(fontSize);
+      }
+
+      if (lines.length > maxLines) {
+        lines = lines.slice(0, maxLines);
+        let last = lines[maxLines - 1];
+        while (last.length > 1 && ctx.measureText(last + '…').width > maxWidth) {
+          last = last.slice(0, -1);
+        }
+        lines[maxLines - 1] = last + '…';
+      }
+
+      ctx.font = `${weight} ${fontSize}px ${fontFamily}`;
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const lineHeight = fontSize * 1.24;
+      const totalHeight = lineHeight * (lines.length - 1);
+      const startY = y - totalHeight / 2;
+
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, x, startY + idx * lineHeight);
+      });
+    }
+
+    function drawBackground() {
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+      bgGrad.addColorStop(0, '#040814');
+      bgGrad.addColorStop(0.55, '#09122b');
+      bgGrad.addColorStop(1, '#0d1b3e');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      const nebula = ctx.createRadialGradient(width * 0.5, height * 0.34, 20, width * 0.5, height * 0.34, Math.max(width, height) * 0.65);
+      nebula.addColorStop(0, 'rgba(56, 189, 248, 0.09)');
+      nebula.addColorStop(0.55, 'rgba(99, 102, 241, 0.05)');
+      nebula.addColorStop(1, 'rgba(6, 11, 25, 0)');
+      ctx.fillStyle = nebula;
+      ctx.fillRect(0, 0, width, height);
+
+      stars.forEach(s => {
+        const alpha = s.alpha * (0.65 + 0.35 * Math.sin(s.twinkle));
+        ctx.fillStyle = `rgba(226, 232, 240, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function drawAimSightline() {
+      if (state.screen !== 'playing' || state.waveLocked) return;
+
+      const aimedPod = enemies.find(
+        e => !e.disabled && Math.abs(player.x - e.x) <= e.width * 0.48
+      );
+
+      const topY = aimedPod ? aimedPod.y + aimedPod.height * 0.5 : 130;
+      const startY = player.y - player.height * 0.55;
+      if (startY <= topY) return;
+
+      ctx.save();
+      ctx.setLineDash([6, 8]);
+      ctx.lineWidth = aimedPod ? 2 : 1.25;
+      ctx.strokeStyle = aimedPod ? 'rgba(52, 211, 153, 0.58)' : 'rgba(56, 189, 248, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(player.x, startY);
+      ctx.lineTo(player.x, topY);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawStarfighter() {
+      if (state.screen !== 'playing') return;
+
+      ctx.save();
+      ctx.translate(player.x, player.y);
+
+      const w = player.width;
+      const h = player.height;
+
+      const flameLen = 14 + Math.sin(player.thrusterPhase) * 5;
+      const flameGrad = ctx.createLinearGradient(0, h * 0.35, 0, h * 0.35 + flameLen);
+      flameGrad.addColorStop(0, '#38bdf8');
+      flameGrad.addColorStop(0.55, '#34d399');
+      flameGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = flameGrad;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.16, h * 0.34);
+      ctx.lineTo(0, h * 0.34 + flameLen);
+      ctx.lineTo(w * 0.16, h * 0.34);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.moveTo(0, -h * 0.22);
+      ctx.lineTo(-w * 0.54, h * 0.36);
+      ctx.lineTo(-w * 0.18, h * 0.26);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(0, -h * 0.22);
+      ctx.lineTo(w * 0.54, h * 0.36);
+      ctx.lineTo(w * 0.18, h * 0.26);
+      ctx.closePath();
+      ctx.fill();
+
+      const bodyGrad = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.4);
+      bodyGrad.addColorStop(0, '#f8fafc');
+      bodyGrad.addColorStop(0.5, '#cbd5e1');
+      bodyGrad.addColorStop(1, '#475569');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, -h * 0.52);
+      ctx.lineTo(-w * 0.22, h * 0.32);
+      ctx.lineTo(0, h * 0.22);
+      ctx.lineTo(w * 0.22, h * 0.32);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#34d399';
+      ctx.shadowColor = '#34d399';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.52, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.08, w * 0.09, h * 0.17, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawBullets() {
+      bullets.forEach(b => {
+        ctx.save();
+        for (let i = 0; i < b.trail.length; i++) {
+          const t = b.trail[i];
+          const ratio = (i + 1) / b.trail.length;
+          ctx.fillStyle = `rgba(52, 211, 153, ${ratio * 0.35})`;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, b.radius * ratio * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.shadowColor = '#34d399';
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = '#ecfdf5';
+        ctx.beginPath();
+        ctx.roundRect(b.x - 2.6, b.y - 12, 5.2, 22, 3);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    function drawEnemyPod(enemy) {
+      ctx.save();
+      ctx.translate(enemy.x, enemy.y);
+      ctx.scale(enemy.spawnScale, enemy.spawnScale);
+
+      const hw = enemy.width * 0.5;
+      const hh = enemy.height * 0.5;
+      const isAimed = !enemy.disabled && !state.waveLocked && Math.abs(player.x - enemy.x) <= hw * 0.96;
+
+      ctx.fillStyle = isAimed ? 'rgba(52, 211, 153, 0.6)' : 'rgba(99, 102, 241, 0.35)';
+      ctx.beginPath();
+      ctx.moveTo(-hw, 0);
+      ctx.lineTo(-hw + 4, -9);
+      ctx.lineTo(-hw + 4, 9);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(hw, 0);
+      ctx.lineTo(hw - 4, -9);
+      ctx.lineTo(hw - 4, 9);
+      ctx.closePath();
+      ctx.fill();
+
+      const hullGrad = ctx.createLinearGradient(0, -hh, 0, hh);
+      if (enemy.disabled) {
+        hullGrad.addColorStop(0, 'rgba(69, 10, 10, 0.94)');
+        hullGrad.addColorStop(1, 'rgba(30, 10, 18, 0.96)');
+      } else if (isAimed) {
+        hullGrad.addColorStop(0, 'rgba(6, 78, 59, 0.95)');
+        hullGrad.addColorStop(1, 'rgba(15, 23, 42, 0.96)');
+      } else {
+        hullGrad.addColorStop(0, 'rgba(23, 37, 84, 0.94)');
+        hullGrad.addColorStop(1, 'rgba(15, 23, 42, 0.96)');
+      }
+
+      ctx.fillStyle = hullGrad;
+      ctx.strokeStyle = enemy.disabled
+        ? 'rgba(244, 63, 94, 0.72)'
+        : isAimed
+        ? '#34d399'
+        : 'rgba(56, 189, 248, 0.55)';
+      ctx.lineWidth = isAimed ? 2.4 : 1.5;
+
+      if (isAimed) {
+        ctx.shadowColor = 'rgba(52, 211, 153, 0.45)';
+        ctx.shadowBlur = 14;
+      }
+
+      ctx.beginPath();
+      ctx.roundRect(-hw + 3, -hh, enemy.width - 6, enemy.height, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      const innerMaxW = enemy.width - 16;
+      const isMobile = width < 640;
+
+      if (enemy.disabled) {
+        drawWrappedText(
+          `✗ ${enemy.word.hanzi}`,
+          0,
+          -hh * 0.34,
+          innerMaxW,
+          1,
+          isMobile ? 13 : 16,
+          '"Noto Sans SC", sans-serif',
+          '#fda4af',
+          '800'
+        );
+        drawWrappedText(
+          enemy.word.vi,
+          0,
+          hh * 0.28,
+          innerMaxW,
+          2,
+          isMobile ? 10 : 12,
+          '"Be Vietnam Pro", sans-serif',
+          '#fecdd3',
+          '600'
+        );
+      } else if (state.selectedMode === 'hanzi_to_meaning') {
+        drawWrappedText(
+          enemy.word.vi,
+          0,
+          0,
+          innerMaxW,
+          3,
+          isMobile ? 12 : 14,
+          '"Be Vietnam Pro", sans-serif',
+          '#f8fafc',
+          '700'
+        );
+      } else {
+        const charLen = enemy.word.hanzi.length;
+        const baseHanziSize = isMobile
+          ? (charLen >= 6 ? 13 : charLen >= 5 ? 14 : charLen >= 4 ? 16 : 20)
+          : (charLen >= 6 ? 16 : charLen >= 5 ? 18 : charLen >= 4 ? 21 : 26);
+
+        drawWrappedText(
+          enemy.word.hanzi,
+          0,
+          0,
+          innerMaxW,
+          2,
+          baseHanziSize,
+          '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif',
+          isAimed ? '#6ee7b7' : '#ffffff',
+          '800'
+        );
+      }
+
+      ctx.restore();
+    }
+
+    function drawParticlesAndTexts() {
+      particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.font = `800 ${ft.size}px "Be Vietnam Pro", "Noto Sans SC", sans-serif`;
+        ctx.fillStyle = ft.color;
+        ctx.textAlign = 'center';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+        ctx.shadowBlur = 6;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+    }
+
+    function render() {
+      ctx.save();
+      if (state.screenShake > 0) {
+        const dx = (Math.random() - 0.5) * state.screenShake;
+        const dy = (Math.random() - 0.5) * state.screenShake;
+        ctx.translate(dx, dy);
+      }
+
+      drawBackground();
+
+      if (state.screen === 'playing') {
+        drawAimSightline();
+        enemies.forEach(drawEnemyPod);
+        drawBullets();
+        drawStarfighter();
+      }
+
+      drawParticlesAndTexts();
+      ctx.restore();
+    }
+
+    /* ==========================================================================
+       11. BOOTSTRAP & ANIMATION LOOP
+       ========================================================================== */
+    let lastFrameTime = performance.now();
+    let loopStarted = false;
+
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function initGameApp() {
+      if (loopStarted) return;
+      loopStarted = true;
+      renderLobbyLevels();
+      bindLobbyControls();
+      resizeCanvas();
+      lastFrameTime = performance.now();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener('DOMContentLoaded', initGameApp);
+    window.onload = initGameApp;
+  </script>
+</body>
+</html>

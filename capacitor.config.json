@@ -1,0 +1,9 @@
+{
+  "appId": "com.tomato.hskskystriker",
+  "appName": "HSK Sky Striker",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  }
+}
